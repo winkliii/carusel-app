@@ -103,7 +103,38 @@ dialog h2{margin:0 0 12px;font-size:16px}
 #pvInfo{text-align:center;color:var(--muted);margin-top:8px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:9px 14px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
 #toast.on{opacity:1}
+#mtabs,#mact,.shead,.steps,.plbl{display:none}
 @media (max-width:760px){
+  /* phone layout: a tab bar at the bottom, the panel as a sheet that slides up with only what the tab is about */
+  body.phone{--tabh:62px}
+  body.phone main{padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom))}
+  body.phone #bAdd,body.phone #bEl,body.phone #bPanel{display:none !important}
+  body.phone header .plbl{display:inline}
+  body.phone header #bPrev,body.phone header #bDl{flex:0 0 auto;padding:8px 11px}
+  body.phone #mtabs,body.phone.selm #mact{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;height:calc(var(--tabh) + env(safe-area-inset-bottom));padding:0 4px env(safe-area-inset-bottom);background:var(--panel);border-top:1px solid var(--line)}
+  body.phone.selm #mtabs{display:none}
+  #mtabs button,#mact button{flex:1 1 0;min-width:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:none;border:0;color:var(--muted);font:inherit;font-size:11px;line-height:1.1;padding:6px 2px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #mtabs button svg,#mact button .ic svg{width:24px;height:24px}
+  #mtabs button svg,#mact button .ic{width:24px;height:24px;font-size:20px;line-height:24px;color:var(--text)}
+  #mtabs button.on,#mtabs button.on svg,#mact button.on,#mact button.on .ic{color:var(--accent)}
+  #mact{overflow-x:auto;scrollbar-width:none}
+  #mact button.danger,#mact button.danger .ic{color:#ff6b6b}
+  #mact button.ok .ic{color:#6fd08c}
+  body.phone aside{display:block !important;position:fixed;left:0;right:0;bottom:calc(var(--tabh) + env(safe-area-inset-bottom));z-index:25;max-height:64vh;padding:0 14px 16px;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -12px 30px rgba(0,0,0,.45);transform:translateY(calc(100% + var(--tabh) + 40px));transition:transform .22s ease;visibility:hidden}
+  body.phone.sheet aside{transform:none;visibility:visible}
+  body.phone aside .shead{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:2;background:var(--panel);margin:0 -14px 6px;padding:10px 14px;border-bottom:1px solid var(--line)}
+  body.phone aside .shead b{flex:1;font-size:16px}
+  body.phone aside .shead::before{content:'';position:absolute;left:50%;top:4px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line)}
+  body.phone aside .phide{display:none !important}
+  body.phone aside h3.fold::before{display:none}
+  body.phone .cgrid{grid-template-columns:1fr 1fr}
+  body.phone aside .cgrid .btn{font-size:12px}
+  body.phone #hint{pointer-events:none}
+  body.phone .steps{display:flex;flex-direction:column;gap:10px;pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(86vw,320px);text-align:left;color:var(--text);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  body.phone .steps b{font-size:17px}
+  body.phone .steps button{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;font:inherit;font-size:16px;text-align:left;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:12px;cursor:pointer}
+  body.phone .steps button span{display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:700}
+  body.phone .steps small{color:var(--muted);font-size:13px}
   main{flex-direction:column}
   aside{width:auto;border-left:0;border-top:1px solid var(--line);max-height:40vh;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
   body.nopanel aside{display:none}
@@ -134,10 +165,10 @@ dialog h2{margin:0 0 12px;font-size:16px}
   <span class="zoomlbl" id="zl">100%</span>
   <button class="btn icon" id="bZi" title="Mărește">＋</button>
   <button class="btn" id="bFit" title="Potrivește pe ecran">⤢<span class="lbl"> Potrivește</span></button>
-  <button class="btn" id="bPrev">▶<span class="lbl"> Previzualizare</span></button>
+  <button class="btn" id="bPrev" aria-label="Previzualizare">▶<span class="lbl"> Previzualizare</span><span class="plbl"> Vezi</span></button>
   <button class="btn on" id="bPanel" title="Arată/ascunde setările">☰</button>
   <button class="btn" id="bApp" title="Descarcă aplicația pentru calculator sau telefon">⤓<span class="lbl"> Aplicație</span></button>
-  <button class="btn primary" id="bDl">↓<span class="lbl"> Descarcă</span></button>
+  <button class="btn primary" id="bDl" aria-label="Descarcă">↓<span class="lbl"> Descarcă</span><span class="plbl"> Salvează</span></button>
 </header>
 <main>
   <div class="stage" id="stage">
@@ -147,6 +178,14 @@ dialog h2{margin:0 0 12px;font-size:16px}
   </div>
   <aside id="panel"></aside>
 </main>
+<nav id="mtabs" aria-label="Unelte">
+  <button data-m="tpl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></svg>Șabloane</button>
+  <button data-m="photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg>Poze</button>
+  <button data-m="text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 6h14M12 6v13M9 19h6"/></svg>Text</button>
+  <button data-m="shapes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><circle cx="8" cy="9" r="4.5"/><path d="M14 13h7v7h-7z"/><path d="M15 3l4 6h-8z"/></svg>Forme</button>
+  <button data-m="bg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l18-12M7 21L21 11" stroke-opacity=".6"/></svg>Fundal</button>
+</nav>
+<nav id="mact" aria-label="Ce faci cu elementul ales"></nav>
 
 <input type="file" id="fImg" accept="image/*" multiple hidden>
 <input type="file" id="fProj" accept=".json,application/json" hidden>
@@ -230,7 +269,7 @@ const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());   // inside the iPhone/Android app
 const ANDROID = NATIVE && !!(Capacitor.getPlatform && Capacitor.getPlatform() === 'android');
 const COARSE = matchMedia('(pointer:coarse)').matches;
-const APP_VERSION = 52;                                        // bumped by publish.sh
+const APP_VERSION = 53;                                        // bumped by publish.sh
 const UPDATE_URL = 'https://winkliii.github.io/carusel-app/';     // where the phone apps look for a newer version
 const NO_SELF_UPDATE = !!window.CARUSEL_NO_SELF_UPDATE;        // set by mobile/loader.html on iPhone: Apple does not allow apps that download their own code
 const DESKTOP = !!window.caruselDesktop;                         // inside the Mac/Windows app (desktop/preload.js)
@@ -916,6 +955,7 @@ function guidesFor(vals, list, lo, hi){   // every line that vals sit on, stretc
 }
 
 sc.addEventListener('pointerdown', ev => {
+  if (isPhone() && msheet && !MSHEETS[msheet].el){ msheet = null; document.body.classList.remove('sheet'); refreshPanel(); }
   if (ev.button !== 0) return;
   const [mx, my] = evPos(ev);
   if (mx > sc.clientWidth || my > sc.clientHeight) return;      // scrollbar
@@ -1121,6 +1161,11 @@ window.addEventListener('keydown', ev => {
 /* ---------- actions ---------- */
 function act(a){
   const e = getSel(), i = state.els.indexOf(e);
+  if (a === 'sheetclose') return closeSheet();
+  if (a.startsWith('msheet:')){ const k = a.slice(7); if (msheet === k) return closeSheet(); openSheet(k); if (k === 'all' && e && e.type === 'text'){ const ta = panel.querySelector('textarea'); if (ta){ ta.focus(); ta.select(); } } return; }
+  if (a === 'mdone'){ sel = null; cropId = null; msheet = null; document.body.classList.remove('sheet'); refreshPanel(); return render(); }
+  if (isPhone() && msheet && /^(des|col|txt):/.test(a)){ msheet = null; document.body.classList.remove('sheet');
+    if (a[0] !== 't') setTimeout(() => { if (state.els.some(isSlot)) toast('Acum apasă pe „+” dintr-o celulă ca să pui pozele.'); }, 600); }   // a choice made in a sheet: close it and show the result
   if (a.startsWith('fmt:')){ state.format = a.slice(4); if (!state.els.length) state.frames = 1; const tp = tplActive(); if (tp) return applyTpl(tp[0], tp[1]); commit(); layout(); refreshPanel(); return; }   // an empty canvas goes back to one slide in the chosen format
   if (a === 'f-' || a === 'f+') return setFrames(state.frames + (a === 'f+' ? 1 : -1));
   if (a.startsWith('tpl:')) return template(a.slice(4));
@@ -1706,7 +1751,65 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':
 const SLIDER0 = Object.assign({cz:1, cx:.5, cy:.5, opacity:1, radius:0, border:0, rot:0, sw:0, lh:1.15, ls:0, ow:0, angle:0, gap:30, rad:0}, FX0);   // what a double click on a slider goes back to
 const rng = (label, k, min, max, step, v, o = 'el') => `<div class="row" title="Dublu-click = valoarea inițială"><label>${label}</label><input type="range" data-o="${o}" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${v}"></div>`;
 const chk = (label, k, v) => `<div class="row"><label>${label}</label><input type="checkbox" data-o="el" data-k="${k}" ${v ? 'checked' : ''}></div>`;
+/* ---------- phone layout ----------
+   On a phone screen (up to 760 px) the editor works like the usual phone apps: a tab bar at the bottom, a sheet that slides up
+   with only what that tab is about, and, when something is selected, a bar with what you can do with it. The desktop layout
+   does not change: all of this is switched on by body.phone. */
+const PHONE = matchMedia('(max-width:760px)');
+const MSHEETS = {
+  tpl:{t:'Șabloane și cadre', s:['Format', 'Cadre', 'Șabloane moderne', 'Șabloanele mele']},
+  text:{t:'Adaugă un text', s:['Text']},
+  bg:{t:'Fundal', s:['Fundal']},
+  proj:{t:'Proiect', s:['Proiect', 'Părerea ta', 'Aplicație']},
+  filter:{t:'Filtre', s:['Filtru'], el:true},
+  frame:{t:'Formă și margini', s:['Formă și ramă', 'Aspect', 'Formă'], el:true},
+  all:{t:'Toate setările', s:null, el:true},
+};
+let msheet = null;                                  // the sheet open on a phone (a key of MSHEETS), or null
+const isPhone = () => document.body.classList.contains('phone');
+function openSheet(k){ msheet = k; document.body.classList.add('sheet'); refreshPanel(); panel.scrollTop = 0; }
+function closeSheet(){ if (!msheet) return; msheet = null; document.body.classList.remove('sheet'); refreshPanel(); render(); }
+function phoneTab(m){                               // a tab of the bottom bar, or a step of the empty-canvas guide
+  if (m === 'photos'){ closeSheet(); pickFor = null; return $('fImg').click(); }
+  if (m === 'shapes'){ closeSheet(); $('dlgEl').showModal(); $('dlgEl').scrollTop = 0; return; }
+  if (m === 'dl'){ closeSheet(); return $('dlgDl').showModal(); }
+  if (msheet === m) return closeSheet();
+  if (sel){ sel = null; cropId = null; }
+  openSheet(m);
+}
+function phoneSync(){                               // called on start, on rotation and after every panel refresh
+  const on = PHONE.matches; document.body.classList.toggle('phone', on);
+  if (!on){ msheet = null; document.body.classList.remove('sheet', 'selm'); if (typeof HINT === 'string') $('hint').innerHTML = HINT; return; }
+  document.body.classList.toggle('selm', !!getSel());
+  document.querySelectorAll('#mtabs button').forEach(b => b.classList.toggle('on', b.dataset.m === msheet));
+  $('hint').innerHTML = `<div class="steps"><b>Cum faci un carusel</b><button data-m="tpl"><span>1</span>Alege un șablon</button><button data-m="photos"><span>2</span>Adaugă pozele</button><button data-m="dl"><span>3</span>Salvează pozele</button><small>Sau apasă direct „Poze” jos și așază-le cum vrei.</small></div>`;
+}
+function phoneFilter(){                             // the sheet shows only its sections, under a title with a „Gata” button
+  if (!isPhone()) return;
+  const S = msheet && MSHEETS[msheet], list = S && S.s;
+  let show = true;
+  for (const n of panel.children){
+    n.classList.remove('folded'); if (n.tagName === 'H3'){ n.classList.remove('shut'); show = !list || list.includes(n.dataset.fold); }
+    n.classList.toggle('phide', !show);
+  }
+  const head = document.createElement('div'); head.className = 'shead';
+  head.innerHTML = `<b>${S ? S.t : 'Setări'}</b><button class="btn primary" data-act="sheetclose">Gata</button>`;
+  panel.prepend(head);
+}
+function phoneActions(){                            // what can be done with the selected element, as big buttons
+  const bar = $('mact'); if (!isPhone()) return;
+  const e = getSel(); if (!e){ bar.innerHTML = ''; return; }
+  const B = (act, ic, t, cls = '') => `<button data-act="${act}" class="${cls}"><span class="ic">${ic}</span>${t}</button>`;
+  let h = B('mdone', '✓', 'Gata', 'ok');
+  if (e.type === 'image' && e.img) h += B('pick', '⇄', 'Schimbă') + B(cropping() ? 'cropdone' : 'crop', '⛶', 'Încadrare', cropping() ? 'on' : '') + B('msheet:filter', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9.5" r="5"/><circle cx="15" cy="9.5" r="5"/><circle cx="12" cy="14.5" r="5"/></svg>', 'Filtre', msheet === 'filter' ? 'on' : '') + B('msheet:frame', '▢', 'Margini', msheet === 'frame' ? 'on' : '') + B('del', '🗑', 'Scoate', 'danger');
+  else if (e.type === 'image') h += B('pick', '＋', 'Pune poză') + B('del', '🗑', 'Șterge', 'danger');
+  else h += B('msheet:all', '✎', e.type === 'text' ? 'Scrie' : 'Editează') + B('dup', '⧉', 'Duplică') + B('del', '🗑', 'Șterge', 'danger');
+  h += B('msheet:all', '⋯', 'Mai mult', msheet === 'all' ? 'on' : '');
+  bar.innerHTML = h;
+}
+PHONE.addEventListener ? PHONE.addEventListener('change', () => { refreshPanel(); render(); }) : PHONE.addListener(() => { refreshPanel(); render(); });
 function refreshPanel(){
+  if (PHONE.matches && msheet && !!MSHEETS[msheet].el !== !!getSel()){ msheet = null; document.body.classList.remove('sheet'); }   // a sheet belongs either to the canvas or to the selection
   const e = getSel(); let h = '';
   const allDes = openSec.des;                                       // the rest of the designed templates, behind "Mai multe șabloane"
   if (!e){
@@ -1802,7 +1905,7 @@ function refreshPanel(){
       ${rng('Opacitate', 'opacity', 0.05, 1, 0.01, e.opacity)}${rng('Rotire', 'rot', -180, 180, 1, e.rot)}<h3>Strat</h3>${common}`;
     }
   }
-  panel.innerHTML = h; foldPanel(); syncButtons();
+  panel.innerHTML = h; foldPanel(); phoneSync(); phoneFilter(); phoneActions(); syncButtons();
 }
 panel.addEventListener('input', ev => {
   const t = ev.target, k = t.dataset.k; if (!k) return;
@@ -1822,7 +1925,7 @@ panel.addEventListener('change', ev => {
 });
 panel.addEventListener('click', ev => {
   const f = ev.target.closest('h3.fold');
-  if (f){                                                   // fold or unfold a section; Alt/⌥-click keeps only this one open
+  if (f && !isPhone()){                                                   // fold or unfold a section; Alt/⌥-click keeps only this one open
     const k = f.dataset.fold;
     if (ev.altKey){ panel.querySelectorAll('h3.fold').forEach(x => folded.add(x.dataset.fold)); folded.delete(k); }
     else if (folded.has(k)) folded.delete(k); else folded.add(k);
@@ -2087,7 +2190,7 @@ $('libList').addEventListener('click', async ev => {
 });
 $('libImport').onclick = () => $('fProj').click();
 $('libExport').onclick = saveProject;
-$('bLib').onclick = showLib;
+$('bLib').onclick = () => isPhone() ? phoneTab('proj') : showLib();
 document.querySelectorAll('[data-fb]').forEach(a => { a.onclick = ev => { ev.preventDefault(); act('feedback'); }; if (!FEEDBACK_URL) a.parentNode.style.display = 'none'; });
 
 /* ---------- toolbar wiring ---------- */
@@ -2110,6 +2213,9 @@ $('bZo').onclick = () => setZoom(view.z / 1.25);
 $('bZi').onclick = () => setZoom(view.z * 1.25);
 $('bFit').onclick = fit;
 $('bPrev').onclick = preview;
+$('mtabs').addEventListener('click', ev => { const b = ev.target.closest('[data-m]'); if (b) phoneTab(b.dataset.m); });
+$('mact').addEventListener('click', ev => { const b = ev.target.closest('[data-act]'); if (b) act(b.dataset.act); });
+$('hint').addEventListener('click', ev => { const b = ev.target.closest('[data-m]'); if (b) phoneTab(b.dataset.m); });
 $('bDl').onclick = () => $('dlgDl').showModal();
 $('dlGo').onclick = () => download();
 $('dlShare').onclick = () => download(true);
@@ -2121,7 +2227,8 @@ document.body.classList.toggle('web', WEB);
 $('bApp').onclick = () => $('dlgApp').showModal();
 $('appList').innerHTML = APPS.map(a => `<a class="btn ${a.os && a.os.test(navigator.userAgent) ? 'on' : ''}" href="${APP_FILES + a.f}" download>${a.n}<small>${a.d}</small></a>`).join('');
 $('bPanel').onclick = () => { $('bPanel').classList.toggle('on', !document.body.classList.toggle('nopanel')); };
-$('hint').innerHTML = COARSE ? 'Apasă „＋” ca să adaugi imagini.<br>Liniile punctate arată unde se taie cadrele.' : 'Trage imagini aici sau apasă „＋ Imagini”.<br>Liniile punctate arată unde se taie cadrele caruselului.';
+const HINT = COARSE ? 'Apasă „＋” ca să adaugi imagini.<br>Liniile punctate arată unde se taie cadrele.' : 'Trage imagini aici sau apasă „＋ Imagini”.<br>Liniile punctate arată unde se taie cadrele caruselului.';
+$('hint').innerHTML = HINT;
 if (NATIVE){ $('dlZip').closest('.row').style.display = 'none'; $('dlTitle').textContent = 'Salvează cadrele'; $('dlGo').textContent = DL_LABEL; }
 /* The installed apps update themselves: if the published version is newer, download it, keep it on the device and restart into it.
    Runs at every start and from the "Caută actualizări" button (manual = true, which also reports what it found).
