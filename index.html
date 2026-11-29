@@ -96,6 +96,7 @@ dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);bo
 dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog h2{margin:0 0 12px;font-size:16px}
 .dlgbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+#dlgPv{max-width:96vw;padding:14px}
 #pvStrip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;width:min(80vw,360px);border-radius:6px;background:#000;scrollbar-width:none}
 #pvStrip::-webkit-scrollbar{display:none}
 #pvStrip img{flex:0 0 100%;width:100%;scroll-snap-align:start;display:block}
@@ -229,7 +230,7 @@ const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());   // inside the iPhone/Android app
 const ANDROID = NATIVE && !!(Capacitor.getPlatform && Capacitor.getPlatform() === 'android');
 const COARSE = matchMedia('(pointer:coarse)').matches;
-const APP_VERSION = 51;                                        // bumped by publish.sh
+const APP_VERSION = 52;                                        // bumped by publish.sh
 const UPDATE_URL = 'https://winkliii.github.io/carusel-app/';     // where the phone apps look for a newer version
 const NO_SELF_UPDATE = !!window.CARUSEL_NO_SELF_UPDATE;        // set by mobile/loader.html on iPhone: Apple does not allow apps that download their own code
 const DESKTOP = !!window.caruselDesktop;                         // inside the Mac/Windows app (desktop/preload.js)
@@ -848,7 +849,7 @@ function paint(){
     }
     // size / position badge, in export pixels
     const b = aabb(e), act = drag && drag.moved ? drag.mode : '';
-    const t = swapFrom === e.id ? 'Apasă pe poza cu care o schimbi' : crop ? (COARSE ? 'Trage poza · scoasă din chenar, o muți' : 'Trage poza · scoasă din chenar, o muți · Enter = gata') : act === 'move' ? 'X ' + Math.round(b.x0) + '   Y ' + Math.round(b.y0) : act === 'rotate' ? e.rot + '°' : Math.round(e.w) + ' × ' + Math.round(e.h) + ' px';
+    const t = swapFrom === e.id ? 'Apasă pe poza cu care o schimbi' : crop ? (COARSE ? 'Trage poza · scoasă din chenar, o muți' : 'Trage poza · scoasă din chenar, o muți · Enter = gata') : act === 'move' ? (rb => 'X ' + pct(rb.x) + '  ·  Y ' + pct(rb.y))(relBox(e)) : act === 'rotate' ? e.rot + '°' : (rb => Math.round(e.w) + ' × ' + Math.round(e.h) + ' px  ·  ' + pct(rb.w) + ' × ' + pct(rb.h))(relBox(e));
     ctx.font = '600 11px -apple-system,"Segoe UI",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const bw = ctx.measureText(t).width + 14, vw = cv.width / dpr, vh = cv.height / dpr;
     const bx = clamp(w2s(b.cx, 0)[0], bw / 2 + 4, Math.max(bw / 2 + 4, vw - bw / 2 - 4)), by = clamp(w2s(0, b.y1)[1] + 20, 14, Math.max(14, vh - 14));
@@ -873,6 +874,13 @@ function hitHandle(mx, my, rad){
   for (let i = hs.length - 1; i >= 0; i--) if (Math.hypot(hs[i].s[0] - mx, hs[i].s[1] - my) <= rad) return hs[i];
   return null;
 }
+/* Size and place of an element as a share of one frame (width of 1080 px, height of the format), with the position measured
+   from the frame it starts on: the same numbers on another frame give exactly the same layout there. */
+function relBox(e){
+  const b = e.rot ? aabb(e) : {x0:e.x, y0:e.y}, f = clamp(Math.floor((b.x0 + 1) / FW), 0, state.frames - 1);
+  return {f, x:(b.x0 - f * FW) / FW * 100, y:b.y0 / H() * 100, w:e.w / FW * 100, h:e.h / H() * 100};
+}
+const pct = v => (Math.round(v * 10) / 10).toLocaleString('ro-RO') + '%';
 const GUIDE = '#ff2bd6', CROPC = '#2f8fff';
 function aabb(e){                         // upright box around an element, whatever its rotation
   const a = e.rot * Math.PI / 180, co = Math.abs(Math.cos(a)), si = Math.abs(Math.sin(a));
@@ -1761,7 +1769,8 @@ function refreshPanel(){
     if (e.type === 'image'){
       const fx = Object.assign({}, FX0, e.fx);
       const im = e.img && images.get(e.img), up = im ? Math.max(e.w / im.w, e.h / im.h) * e.cz : 0;
-      h += `<h3>Imagine</h3><div class="tip" style="margin:0 0 8px">Pe pânză: <b>${Math.round(e.w)} × ${Math.round(e.h)} px</b>${im ? `<br>Poza originală: ${im.w} × ${im.h} px${up > 1.25 ? '<br>⚠︎ Poza e mărită peste rezoluția ei și poate ieși neclară.' : ''}` : ''}</div>
+      const rb = relBox(e);
+      h += `<h3>Imagine</h3><div class="tip" style="margin:0 0 8px">Pe pânză: <b>${Math.round(e.w)} × ${Math.round(e.h)} px</b><br>Din cadru: <b data-rel>${pct(rb.w)} × ${pct(rb.h)}</b>, la <b data-pos>X ${pct(rb.x)} · Y ${pct(rb.y)}</b> (cadrul ${rb.f + 1})${im ? `<br>Poza originală: ${im.w} × ${im.h} px${up > 1.25 ? '<br>⚠︎ Poza e mărită peste rezoluția ei și poate ieși neclară.' : ''}` : ''}</div>
       ${e.img ? (cropping() ? `<div class="row"><button class="btn primary" style="flex:1" data-act="cropdone">✓ Gata cu reîncadrarea</button></div><div class="tip" style="margin:0 0 8px">Trage poza ca să alegi ce se vede în chenar${COARSE ? '' : '; rotița mouse-ului mărește'}. Dacă o tragi afară din chenar, o muți unde vrei, iar pusă peste altă celulă, intră în ea. După „Gata”${COARSE ? '' : ' (sau <kbd>Enter</kbd>)'} poți muta și redimensiona chenarul.</div>` : `<div class="row"><button class="btn" style="flex:1" data-act="crop">⛶ Reîncadrează poza</button></div>`) : ''}
       ${e.img && state.els.filter(x => x.type === 'image').length > 1 ? `<div class="row"><button class="btn ${swapFrom === e.id ? 'on' : ''}" style="flex:1" data-act="swap">⇄ Schimbă cu altă poză</button></div>` : ''}<div class="grid2"><button class="btn" data-act="fill">Umple cadrul</button><button class="btn" data-act="fillall">Umple tot</button><button class="btn" data-act="flip">Oglindește</button><button class="btn" data-act="pick">${e.img ? 'Schimbă poza' : 'Alege poza'}</button></div>
       <h3>Decupaj</h3>${rng('Zoom', 'cz', 1, 4, 0.01, e.cz)}${rng('Orizontal', 'cx', 0, 1, 0.005, e.cx)}${rng('Vertical', 'cy', 0, 1, 0.005, e.cy)}
@@ -1956,10 +1965,16 @@ async function exportVideo(){
   }catch(e){ if (!/cancel/i.test(String(e && e.message))) toast('Eroare la export: ' + (e && e.message)); }
   btn.disabled = false; btn.textContent = 'Salvează ca video';
 }
+function pvSize(){                        // as big as the screen allows, in the shape of one slide
+  const w = Math.max(240, Math.min(innerWidth * .96 - 30, (innerHeight * .88 - 160) * FW / H()));
+  $('pvStrip').style.width = Math.floor(w) + 'px';
+  return Math.min(1, w * (window.devicePixelRatio || 1) / FW);                 // render sharp enough for that size
+}
+addEventListener('resize', () => { if ($('dlgPv').open) pvSize(); });
 async function preview(){
-  const strip = $('pvStrip'); strip.innerHTML = ''; $('dlgPv').showModal();
+  const strip = $('pvStrip'); strip.innerHTML = ''; const k = pvSize(); $('dlgPv').showModal();
   for (let i = 0; i < state.frames; i++){
-    const im = new Image(); im.src = URL.createObjectURL(await renderFrame(i, 0.5, 'image/jpeg', 0.85, 2)); strip.appendChild(im);
+    const im = new Image(); im.src = URL.createObjectURL(await renderFrame(i, k, 'image/jpeg', 0.88, 2)); strip.appendChild(im);
   }
   strip.scrollLeft = 0; pvInfo();
 }
