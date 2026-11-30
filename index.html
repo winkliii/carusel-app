@@ -129,12 +129,13 @@ dialog h2{margin:0 0 12px;font-size:16px}
   body.phone aside h3.fold::before{display:none}
   body.phone .cgrid{grid-template-columns:1fr 1fr}
   body.phone aside .cgrid .btn{font-size:12px}
-  body.phone #hint{pointer-events:none}
+  body.phone #hint{pointer-events:none;z-index:2}   /* above the scrolling layer, so the guide's buttons can be tapped */
   body.phone .steps{display:flex;flex-direction:column;gap:10px;pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(86vw,320px);text-align:left;color:var(--text);box-shadow:0 10px 30px rgba(0,0,0,.35)}
   body.phone .steps b{font-size:17px}
   body.phone .steps button{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;font:inherit;font-size:16px;text-align:left;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:12px;cursor:pointer}
   body.phone .steps button span{display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:700}
   body.phone .steps small{color:var(--muted);font-size:13px}
+  body.phone .steps button.noguide{justify-content:center;background:none;border-color:transparent;color:var(--muted);font-size:14px;text-decoration:underline;padding:8px}
   main{flex-direction:column}
   aside{width:auto;border-left:0;border-top:1px solid var(--line);max-height:40vh;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
   body.nopanel aside{display:none}
@@ -182,7 +183,7 @@ dialog h2{margin:0 0 12px;font-size:16px}
   <button data-m="tpl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></svg>Șabloane</button>
   <button data-m="photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg>Poze</button>
   <button data-m="text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 6h14M12 6v13M9 19h6"/></svg>Text</button>
-  <button data-m="shapes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><circle cx="8" cy="9" r="4.5"/><path d="M14 13h7v7h-7z"/><path d="M15 3l4 6h-8z"/></svg>Forme</button>
+  <button data-m="clip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/></svg>Clip pe muzică</button>
   <button data-m="bg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l18-12M7 21L21 11" stroke-opacity=".6"/></svg>Fundal</button>
 </nav>
 <nav id="mact" aria-label="Ce faci cu elementul ales"></nav>
@@ -198,10 +199,20 @@ dialog h2{margin:0 0 12px;font-size:16px}
   <div class="row"><label>Împachetare</label><select id="dlZip"><option value="1">Un singur fișier ZIP</option><option value="0">Fișiere separate</option></select></div>
   <h3>Video cu derulare automată</h3>
   <div class="row"><label>Viteză</label><select id="dlSpeed"><option value="2.4">Lentă</option><option value="1.6" selected>Normală</option><option value="1">Rapidă</option></select></div>
-  <div class="dlgbtns" style="flex-wrap:wrap"><button class="btn" data-close>Renunță</button><button class="btn" id="dlShare" style="display:none">Partajează</button><button class="btn" id="dlVideo">Salvează ca video</button><button class="btn primary" id="dlGo" autofocus>Descarcă</button></div>
+  <div class="dlgbtns" style="flex-wrap:wrap"><button class="btn" data-close>Renunță</button><button class="btn" id="dlShare" style="display:none">Partajează</button><button class="btn" id="dlClip">Clip pe muzică…</button><button class="btn" id="dlVideo">Salvează ca video</button><button class="btn primary" id="dlGo" autofocus>Descarcă</button></div>
   <div class="tip fb" style="text-align:center"><a href="#" data-fb>Spune-ne părerea ta despre aplicație</a></div>
 </dialog>
 
+<dialog id="dlgClip">
+  <h2>Clip pe muzică</h2>
+  <div class="row"><label>Pozele</label><input type="file" id="clipPhotos" accept="image/*" multiple></div>
+  <div class="row"><label>Melodia</label><input type="file" id="clipSong" accept="audio/*,.mp3,.m4a,.wav"></div>
+  <div class="row"><label>Durata</label><select id="clipDur"><option value="15" selected>15 s (story)</option><option value="30">30 s</option><option value="60">60 s</option></select></div>
+  <div class="row"><label>Începe de la</label><input type="range" id="clipStart" min="0" max="0" step="1" value="0"><span id="clipStartV">0:00</span></div>
+  <canvas id="clipCv" width="1080" height="1920" role="img" aria-label="Previzualizarea clipului" style="display:block;margin:8px auto;height:min(34vh,320px);aspect-ratio:9/16;background:#000"></canvas>
+  <div class="tip" id="clipMsg" role="status" style="text-align:center">Alege pozele și o melodie din fișierele tale.</div>
+  <div class="dlgbtns" style="flex-wrap:wrap"><button class="btn" data-close>Închide</button><button class="btn" id="clipView" disabled>▶ Vezi</button><button class="btn primary" id="clipSave" disabled>Salvează video</button></div>
+</dialog>
 <dialog id="dlgEl">
   <h2>Adaugă element</h2>
   <h3>Text</h3><div class="grid2" id="elText" style="grid-template-columns:1fr 1fr 1fr"></div>
@@ -269,7 +280,7 @@ const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());   // inside the iPhone/Android app
 const ANDROID = NATIVE && !!(Capacitor.getPlatform && Capacitor.getPlatform() === 'android');
 const COARSE = matchMedia('(pointer:coarse)').matches;
-const APP_VERSION = 53;                                        // bumped by publish.sh
+const APP_VERSION = 54;                                        // bumped by publish.sh
 const UPDATE_URL = 'https://winkliii.github.io/carusel-app/';     // where the phone apps look for a newer version
 const NO_SELF_UPDATE = !!window.CARUSEL_NO_SELF_UPDATE;        // set by mobile/loader.html on iPhone: Apple does not allow apps that download their own code
 const DESKTOP = !!window.caruselDesktop;                         // inside the Mac/Windows app (desktop/preload.js)
@@ -1183,6 +1194,7 @@ function act(a){
   if (a === 'arrange'){ const n = autoArrange(); if (n){ commit(); render(); } return toast(n ? 'Pozele au fost reașezate după forma celulelor.' : 'Pozele sunt deja în celulele care li se potrivesc cel mai bine.'); }
   if (a.startsWith('utdel:')) return utplDelete(a.slice(6));
   if (a.startsWith('fn:')) return setFrames(+a.slice(3));
+  if (a === 'shapes') return phoneTab('shapes');                          // on a phone the shapes sit under „Text”
   if (a === 'getapp') return $('dlgApp').showModal();
   if (a === 'bgpick') return pickImage('bg');
   if (a === 'bgclear'){ state.bg = Object.assign({}, state.bg, {type:'solid', img:null}); commit(); refreshPanel(); render(); return; }
@@ -1766,10 +1778,13 @@ const MSHEETS = {
   all:{t:'Toate setările', s:null, el:true},
 };
 let msheet = null;                                  // the sheet open on a phone (a key of MSHEETS), or null
+let guide = (() => { try{ return !localStorage.getItem('cs_guide'); }catch(e){ return true; } })();   // „Cum faci un carusel”: first visit only
 const isPhone = () => document.body.classList.contains('phone');
 function openSheet(k){ msheet = k; document.body.classList.add('sheet'); refreshPanel(); panel.scrollTop = 0; }
 function closeSheet(){ if (!msheet) return; msheet = null; document.body.classList.remove('sheet'); refreshPanel(); render(); }
 function phoneTab(m){                               // a tab of the bottom bar, or a step of the empty-canvas guide
+  if (m === 'noguide'){ guide = false; return phoneSync(); }
+  if (m === 'clip'){ closeSheet(); return openClip(); }
   if (m === 'photos'){ closeSheet(); pickFor = null; return $('fImg').click(); }
   if (m === 'shapes'){ closeSheet(); $('dlgEl').showModal(); $('dlgEl').scrollTop = 0; return; }
   if (m === 'dl'){ closeSheet(); return $('dlgDl').showModal(); }
@@ -1782,7 +1797,7 @@ function phoneSync(){                               // called on start, on rotat
   if (!on){ msheet = null; document.body.classList.remove('sheet', 'selm'); if (typeof HINT === 'string') $('hint').innerHTML = HINT; return; }
   document.body.classList.toggle('selm', !!getSel());
   document.querySelectorAll('#mtabs button').forEach(b => b.classList.toggle('on', b.dataset.m === msheet));
-  $('hint').innerHTML = `<div class="steps"><b>Cum faci un carusel</b><button data-m="tpl"><span>1</span>Alege un șablon</button><button data-m="photos"><span>2</span>Adaugă pozele</button><button data-m="dl"><span>3</span>Salvează pozele</button><small>Sau apasă direct „Poze” jos și așază-le cum vrei.</small></div>`;
+  $('hint').innerHTML = !guide ? HINT : `<div class="steps"><b>Cum faci un carusel</b><button data-m="tpl"><span>1</span>Alege un șablon</button><button data-m="photos"><span>2</span>Adaugă pozele</button><button data-m="dl"><span>3</span>Salvează pozele</button><small>Sau apasă direct „Poze” jos și așază-le cum vrei.</small><button class="noguide" data-m="noguide">Nu mai afișa</button></div>`;
 }
 function phoneFilter(){                             // the sheet shows only its sections, under a title with a „Gata” button
   if (!isPhone()) return;
@@ -1853,6 +1868,7 @@ function refreshPanel(){
     ${UTPL.length ? '' : '<div class="tip" style="margin:0 0 4px">Aranjează pânza cum îți place, apoi apasă butonul. Șablonul apare aici și îl refolosești cu alte poze.</div>'}
     <h3>Text</h3>
     <div class="grid2">${TEXT_STYLES.map((t, i) => `<button class="btn" data-act="txt:${i}" style="${t.o.bold ? 'font-weight:700;' : ''}${t.o.italic ? 'font-style:italic;' : ''}">${t.n}</button>`).join('')}</div>
+    ${isPhone() ? '<div class="row"><button class="btn" style="flex:1" data-act="shapes">Forme și stickere…</button></div>' : ''}
     <div class="tip" style="margin:0 0 4px">Textul apare în mijlocul ecranului; ${COARSE ? 'atinge-l' : 'dă click pe el'} ca să-i schimbi cuvintele, fontul și culoarea.</div>
     <h3>Fundal</h3>
     <div class="row"><label>Tip</label><select data-o="bg" data-k="type"><option value="solid" ${b.type === 'solid' ? 'selected' : ''}>Culoare simplă</option><option value="grad" ${b.type === 'grad' ? 'selected' : ''}>Gradient</option><option value="image" ${b.type === 'image' ? 'selected' : ''}>Poză</option></select></div>
@@ -2039,7 +2055,7 @@ async function download(share){
     }
     if (NATIVE){ $('dlgDl').close(); await (share === true ? nativeShare(items, 'Carusel') : saveOrShare(items, 'Carusel')); }
     else if (zip){ const files = []; for (const it of items) files.push({name:it.name, data:new Uint8Array(await it.blob.arrayBuffer())}); saveBlob(makeZip(files), 'carusel.zip'); }
-    else for (const it of items){ saveBlob(it.blob, it.name); await new Promise(r => setTimeout(r, 350)); }
+    else for (const it of items){ saveBlob(it.blob, it.name); await new Promise(r => setTimeout(r, 250)); }
     $('dlgDl').close(); if (!NATIVE) toast('Gata — ' + state.frames + ' cadre exportate');
   }catch(e){ if (!/cancel/i.test(String(e && e.message))) toast('Eroare la export: ' + (e && e.message)); }
   dropFullFx(); btn.disabled = false; btn.textContent = DL_LABEL;
@@ -2067,6 +2083,129 @@ async function exportVideo(){
     else { saveBlob(blob, 'carusel.' + ext); toast(ext === 'mp4' ? 'Video salvat' : 'Video salvat ca WebM. Pentru MP4 (cerut de Instagram) exportă din Safari sau din aplicația de iPhone.'); }
   }catch(e){ if (!/cancel/i.test(String(e && e.message))) toast('Eroare la export: ' + (e && e.message)); }
   btn.disabled = false; btn.textContent = 'Salvează ca video';
+}
+/* ---------- music clip: beats and cuts ---------- */
+const CLIP_MIN_SHOT = 0.4, CLIP_MIN_LEN = 3;                 // seconds: shortest time a photo stays, shortest clip
+/* Beat times (s) of a mono signal, [] when there is no clear rhythm. Onset strength = rise in loudness every ~23 ms; the tempo is
+   the strongest repetition between 60 and 180 BPM; then the grid that collects the most onsets, each beat nudged onto the onset. */
+function beatTimes(samples, rate){
+  const hop = Math.round(rate * 0.023), sec = hop / rate, n = Math.floor(samples.length / hop);
+  if (n < 4 / sec) return [];
+  const raw = new Float64Array(n); let prev = 0;
+  for (let i = 0; i < n; i++){ let e = 0; for (let k = i * hop; k < (i + 1) * hop; k++) e += samples[k] * samples[k]; e = Math.log(1e-4 + e / hop); if (i) raw[i] = Math.max(0, e - prev); prev = e; }
+  const on = raw.map((v, i) => v + .5 * ((raw[i - 1] || 0) + (raw[i + 1] || 0)));
+  const mean = on.reduce((a, v) => a + v, 0) / n, d = on.map(v => v - mean);
+  const corr = lag => { let s = 0; for (let i = lag; i < n; i++) s += d[i] * d[i - lag]; return s / (n - lag); };
+  const zero = corr(0); if (!(zero > 1e-6)) return [];
+  const lo = Math.floor(60 / 180 / sec), hi = Math.ceil(60 / 60 / sec), score = [];
+  for (let l = lo; l <= hi; l++) score[l] = corr(l);
+  const best = Math.max(...score.slice(lo)); if (best < 0.3 * zero) return [];
+  let lag = lo; while (!(score[lag] >= 0.8 * best && score[lag] >= (score[lag + 1] ?? -Infinity))) lag++;   // the shortest period that explains it
+  let period = lag, phase = 0, top = -1;
+  for (let q = lag - 1; q <= lag + 1; q += 0.02) for (let f = 0; f < q; f += 0.5){
+    let s = 0, m = 0; for (let x = f; x < n - .5; x += q){ s += on[Math.round(x)]; m++; }
+    if (m && s / m > top){ top = s / m; period = q; phase = f; }
+  }
+  const beats = [], reach = Math.round(0.07 / sec);
+  for (let x = phase; x < n - .5; x += period){
+    const g = Math.round(x); let at = g;
+    for (let i = Math.max(0, g - reach); i <= Math.min(n - 1, g + reach); i++) if (raw[i] > raw[at]) at = i;
+    beats.push(((raw[at] > 0 ? at : x) + 0.5) * sec);
+  }
+  return beats;
+}
+/* When each of n photos appears in a clip of dur seconds that starts at `start` in the song. used < n: the rest do not fit. */
+function clipPlan(beats, n, start, dur){
+  const points = []; let last = 0;
+  for (const b of beats){ const t = b - start; if (t - last >= CLIP_MIN_SHOT - 1e-6 && dur - t >= CLIP_MIN_SHOT - 1e-6){ points.push(t); last = t; } }
+  const steady = beats.filter(b => b > start && b < start + dur).length >= 4;
+  const used = Math.min(n, steady ? points.length + 1 : Math.floor(dur / CLIP_MIN_SHOT + 1e-6)), cuts = [0];
+  let j = 0;
+  for (let k = 1; k < used; k++){
+    if (!steady){ cuts.push(k * dur / used); continue; }
+    const want = k * dur / used, max = points.length - (used - k);          // leave a beat for every photo still to come
+    while (j < max && Math.abs(points[j + 1] - want) <= Math.abs(points[j] - want)) j++;
+    cuts.push(points[j]); j++;
+  }
+  return {cuts, used, steady};
+}
+/* ---------- music clip: picture and sound ---------- */
+function clipType(){ return window.MediaRecorder ? ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) : null; }
+function clipDraw(c, t, ids, cuts, dur){                  // the clip at second t: the photo of that moment fills 1080 × 1920, zooming in slowly
+  let k = 0; while (k + 1 < cuts.length && cuts[k + 1] <= t) k++;
+  const im = images.get(ids[k]), end = cuts[k + 1] ?? dur, z = 1 + .08 * clamp((t - cuts[k]) / (end - cuts[k]), 0, 1), w = 1080 * z, h = 1920 * z;
+  c.fillStyle = '#000'; c.fillRect(0, 0, 1080, 1920); c.imageSmoothingQuality = 'high';
+  if (im) coverDraw(c, im.prev, im.w, im.h, (1080 - w) / 2, (1920 - h) / 2, w, h, .5);
+}
+/* iPhone's recorder can give the very last sample a negative length, stored as a huge number: players then show the video as many
+   hours long. Such a length is replaced with the one of the sample before it. Other files are returned untouched. */
+async function mp4Fix(blob){
+  if (!blob.type.includes('mp4')) return blob;
+  const buf = await blob.arrayBuffer(), v = new DataView(buf); let changed = false;
+  const walk = (from, to) => {
+    for (let o = from; o + 8 <= to;){
+      const n = v.getUint32(o), type = String.fromCharCode(...new Uint8Array(buf, o + 4, 4));
+      if (n < 8 || o + n > to) return;                      // not a box we understand: leave the rest alone
+      if (type === 'moof' || type === 'traf') walk(o + 8, o + n);
+      else if (type === 'trun'){
+        const flags = v.getUint32(o + 8) & 0xffffff, count = v.getUint32(o + 12), step = 4 * [0x100, 0x200, 0x400, 0x800].filter(f => flags & f).length;
+        let p = o + 16 + (flags & 1 ? 4 : 0) + (flags & 4 ? 4 : 0), good = 1;
+        if (flags & 0x100) for (let i = 0; i < count && p + 4 <= o + n; i++, p += step){
+          const d = v.getUint32(p); if (d >= 0x80000000){ v.setUint32(p, good); changed = true; } else good = d;
+        }
+      }
+      o += n;
+    }
+  };
+  walk(0, buf.byteLength);
+  return changed ? new Blob([buf], {type:blob.type}) : blob;
+}
+/* Plays the photos with the song (the audio clock sets the time) and, with record, saves both into one video.
+   done resolves to the file, or to null for a preview, after stop(), or when the app goes to the background. */
+function clipRun(o){
+  let cancelled = false, finish = null, halt = null;
+  const halted = new Promise(r => halt = r);
+  const stop = () => { cancelled = true; halt(); if (finish) finish(); };
+  const hidden = () => { if (document.hidden){ stop(); (o.say || toast)('Clipul a fost oprit: aplicația a trecut în fundal. Încearcă din nou.'); } };
+  const done = (async () => {
+    const ac = o.ac || new (window.AudioContext || window.webkitAudioContext)(); let stream = null, src = null, awake = null;
+    document.addEventListener('visibilitychange', hidden);
+    try{
+      await Promise.race([ac.resume(), halted]); if (cancelled) return null;        // Safari may keep a resume waiting
+      if (o.record && navigator.wakeLock) awake = navigator.wakeLock.request('screen').catch(e => console.warn('wake lock', e));   // the screen must stay on
+      const x = o.canvas.getContext('2d'), gain = ac.createGain(), t0 = ac.currentTime + 0.1;
+      src = ac.createBufferSource(); src.buffer = o.song; src.connect(gain); gain.connect(ac.destination);
+      gain.gain.setValueAtTime(1, t0 + Math.max(0, o.dur - 1)); gain.gain.linearRampToValueAtTime(0, t0 + o.dur);     // fade out over the last second
+      clipDraw(x, 0, o.ids, o.cuts, o.dur);
+      let rec = null, stopped = null; const chunks = [], type = o.record ? clipType() : null;
+      if (o.record){
+        const out = ac.createMediaStreamDestination(); gain.connect(out);
+        const keep = ac.createConstantSource(); keep.offset.value = 1e-5; keep.connect(out); keep.start();     // sound must flow to the end, even past the song
+        stream = new MediaStream([...o.canvas.captureStream(30).getVideoTracks(), ...out.stream.getAudioTracks()]);
+        rec = new MediaRecorder(stream, {mimeType:type, videoBitsPerSecond:8e6});
+        rec.ondataavailable = ev => { if (ev.data.size) chunks.push(ev.data); };
+        stopped = new Promise(r => rec.onstop = r); rec.start();
+      }
+      src.start(t0, o.start);                                      // silent after dur (the fade), but still running
+      await new Promise(res => {
+        finish = res;
+        const tick = () => { if (cancelled) return res(); const t = ac.currentTime - t0; clipDraw(x, clamp(t, 0, o.dur), o.ids, o.cuts, o.dur); if (o.progress) o.progress(clamp(t / o.dur, 0, 1)); t < o.dur ? requestAnimationFrame(tick) : res(); };
+        requestAnimationFrame(tick);
+      });
+      if (rec){                                                     // the sound has to end after the last picture, or iPhone writes a broken length
+        if (!cancelled) await new Promise(r => setTimeout(r, 250));
+        rec.stop(); await stopped;
+      }
+      return rec && !cancelled ? await mp4Fix(new Blob(chunks, {type:type.split(';')[0]})) : null;
+    } finally {
+      document.removeEventListener('visibilitychange', hidden);
+      try{ if (src) src.stop(); }catch(e){ console.warn('clip', e); }
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      if (awake) awake.then(l => l && l.release());
+      await ac.close();
+    }
+  })();
+  return {done, stop};
 }
 function pvSize(){                        // as big as the screen allows, in the shape of one slide
   const w = Math.max(240, Math.min(innerWidth * .96 - 30, (innerHeight * .88 - 160) * FW / H()));
@@ -2206,6 +2345,83 @@ $('dlgEl').addEventListener('click', ev => {
   $('dlgEl').close();
   if (b.dataset.t != null) addText(TEXT_STYLES[+b.dataset.t].o); else if (b.dataset.s) addShape(b.dataset.s); else if (b.dataset.e) addText({text:b.dataset.e, size:240, bold:false});
 });
+/* ---------- music clip: the screen ---------- */
+const clip = {ids:[], song:null, beats:[], run:null, photoPick:0, songPick:0};   // a pick counter drops results of an older choice   // its photos live in `images` only while the dialog is open, never in the project
+const clipSay = msg => { $('clipMsg').textContent = msg; toast(msg); };          // the toast alone would hide behind the dialog
+function clipSync(){
+  const busy = !!clip.run, ready = clip.ids.length > 0 && !!clip.song;
+  ['clipPhotos', 'clipSong', 'clipDur', 'clipStart'].forEach(i => $(i).disabled = busy);
+  $('clipSave').disabled = busy || !ready; $('clipView').disabled = !ready || (busy && clip.run.record);
+  $('clipView').textContent = busy && !clip.run.record ? '■ Oprește' : '▶ Vezi';
+  if (!busy) $('clipSave').textContent = 'Salvează video';
+  const s = +$('clipStart').value; $('clipStartV').textContent = Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+}
+const clipDrop = () => { clip.ids.forEach(id => images.delete(id)); clip.ids = []; };
+async function clipPhotos(files){
+  const list = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric:true})), pick = ++clip.photoPick, ids = []; let bad = 0;
+  clipDrop(); clipSync();
+  for (const f of list){
+    if (pick !== clip.photoPick) break;
+    try{ const id = await addBlob(f), im = images.get(id); im.full = im.prev; ids.push(id); }     // the reduced copy is enough for the video and spares the phone's memory
+    catch(e){ console.warn('clip photo', e); bad++; }
+  }
+  if (pick !== clip.photoPick){ ids.forEach(id => images.delete(id)); return; }       // chosen again, or the dialog was closed
+  clip.ids = ids; clipSync();
+  if (ids.length) clipDraw($('clipCv').getContext('2d'), 0, ids, [0], 1);
+  if (bad) clipSay(bad + ' fișier(e) nu au putut fi citite');
+  else clipSay(pl(ids.length, 'poză aleasă', 'poze alese'));
+}
+async function clipSong(file){
+  if (!file) return;
+  const pick = ++clip.songPick; clip.song = null; clip.beats = []; clipSync();
+  const ac = new (window.AudioContext || window.webkitAudioContext)();
+  try{
+    const song = await ac.decodeAudioData(await file.arrayBuffer()); if (pick !== clip.songPick) return;
+    const mono = Float32Array.from(song.getChannelData(0));
+    if (song.numberOfChannels > 1){ const r = song.getChannelData(1); for (let i = 0; i < mono.length; i++) mono[i] = (mono[i] + r[i]) / 2; }
+    clip.song = song; clip.beats = beatTimes(mono, song.sampleRate);
+    $('clipStart').max = Math.floor(song.duration); $('clipStart').value = 0;
+    clipSay('Melodie încărcată');
+  }catch(e){ console.warn('clip song', e); if (pick === clip.songPick) clipSay('Melodia nu a putut fi citită. Alege un fișier MP3, M4A sau WAV.'); }
+  finally{ await ac.close(); clipSync(); }
+}
+async function clipGo(record){
+  if (clip.run){ if (!record) clip.run.stop(); return; }
+  if (!clip.song || !clip.ids.length) return;
+  if (record && !clipType()) return clipSay('Acest dispozitiv nu poate înregistra video');
+  const start = +$('clipStart').value, dur = Math.min(+$('clipDur').value, clip.song.duration - start), n = clip.ids.length;
+  if (dur < CLIP_MIN_LEN) return clipSay('Alege un punct de pornire mai devreme.');
+  const plan = clipPlan(clip.beats, n, start, dur);
+  const ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume().catch(e => console.warn('audio', e));   // Safari allows sound only if it is opened in the tap itself
+  if (plan.used < n && await ask('Prea multe poze pentru clip', `În ${Math.round(dur)} s încap ${pl(plan.used, 'poză', 'poze')}, iar tu ai ales ${pl(n, 'poză', 'poze')}.`, null, `Folosește primele ${plan.used}`) !== 'b') return void ac.close();
+  if (!$('dlgClip').open || clip.run) return void ac.close();
+  clipSay(plan.steady ? (record ? 'Se înregistrează. Ține ecranul pornit.' : 'Previzualizare') : 'Melodia nu are un ritm clar: pozele se schimbă la intervale egale.');
+  const run = clipRun({ac, canvas:$('clipCv'), ids:clip.ids.slice(0, plan.used), cuts:plan.cuts, song:clip.song, start, dur, record, say:clipSay,
+    progress:p => { if (record) $('clipSave').textContent = `Se înregistrează ${Math.round(p * 100)}%…`; }});
+  clip.run = {stop:run.stop, record}; clipSync();
+  try{
+    const blob = await run.done;
+    if (blob && $('dlgClip').open){
+      const ext = blob.type.includes('mp4') ? 'mp4' : 'webm', name = 'carusel-clip.' + ext;
+      if (NATIVE){ clipSay('Clipul e gata.'); await saveOrShare([{name, blob}], 'Carusel clip'); }
+      else { saveBlob(blob, name); clipSay(ext === 'mp4' ? 'Video salvat' : 'Video salvat ca WebM. Pentru MP4 (cerut de Instagram) exportă din Safari sau din aplicația de iPhone.'); }
+    }
+  }catch(e){ if (!/cancel/i.test(String(e && e.message))) clipSay('Eroare la clip: ' + (e && e.message)); }
+  clip.run = null; clipSync();
+}
+function openClip(){ if ($('dlgDl').open) $('dlgDl').close(); $('dlgClip').showModal(); clipSync(); }
+$('dlClip').onclick = openClip;
+$('clipPhotos').onchange = ev => clipPhotos(ev.target.files);
+$('clipSong').onchange = ev => clipSong(ev.target.files[0]);
+$('clipStart').oninput = clipSync;
+$('clipView').onclick = () => clipGo(false);
+$('clipSave').onclick = () => clipGo(true);
+$('dlgClip').addEventListener('close', () => {
+  if (clip.run) clip.run.stop();
+  clip.photoPick++; clip.songPick++; clipDrop(); clip.song = null; clip.beats = []; $('clipPhotos').value = ''; $('clipSong').value = ''; $('clipStart').max = 0;
+  $('clipCv').getContext('2d').clearRect(0, 0, 1080, 1920); $('clipMsg').textContent = 'Alege pozele și o melodie din fișierele tale.'; clipSync();
+});
+
 $('dlVideo').onclick = exportVideo;
 $('bUndo').onclick = () => travel(-1);
 $('bRedo').onclick = () => travel(1);
@@ -2255,7 +2471,8 @@ async function checkUpdate(manual){
 }
 $('tplSave').onclick = utplSave;
 $('tplName').addEventListener('keydown', ev => { if (ev.key === 'Enter'){ ev.preventDefault(); utplSave(); } });
-(async () => { await loadLocal(); await utplLoad(); commit(); refreshPanel(); fit(); checkUpdate(); })();
+(async () => { if (await loadLocal()) guide = false; try{ localStorage.setItem('cs_guide', '1'); }catch(e){ console.warn('guide', e); }     // saved work = not a first visit
+  await utplLoad(); commit(); refreshPanel(); fit(); checkUpdate(); })();
 
 // Accessibility: give every control a name for screen readers (labels in the side panel are not linked to their input by markup)
 function nameControls(root){
