@@ -129,6 +129,7 @@ dialog h2{margin:0 0 12px;font-size:16px}
   body.phone aside h3.fold::before{display:none}
   body.phone .cgrid{grid-template-columns:1fr 1fr}
   body.phone aside .cgrid .btn{font-size:12px}
+  body.phone #scroller{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}   /* a long press lifts a photo, not the system menu */
   body.phone #hint{pointer-events:none;z-index:2}   /* above the scrolling layer, so the guide's buttons can be tapped */
   body.phone .steps{display:flex;flex-direction:column;gap:10px;pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(86vw,320px);text-align:left;color:var(--text);box-shadow:0 10px 30px rgba(0,0,0,.35)}
   body.phone .steps b{font-size:17px}
@@ -280,7 +281,7 @@ const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());   // inside the iPhone/Android app
 const ANDROID = NATIVE && !!(Capacitor.getPlatform && Capacitor.getPlatform() === 'android');
 const COARSE = matchMedia('(pointer:coarse)').matches;
-const APP_VERSION = 54;                                        // bumped by publish.sh
+const APP_VERSION = 55;                                        // bumped by publish.sh
 const UPDATE_URL = 'https://winkliii.github.io/carusel-app/';     // where the phone apps look for a newer version
 const NO_SELF_UPDATE = !!window.CARUSEL_NO_SELF_UPDATE;        // set by mobile/loader.html on iPhone: Apple does not allow apps that download their own code
 const DESKTOP = !!window.caruselDesktop;                         // inside the Mac/Windows app (desktop/preload.js)
@@ -525,6 +526,21 @@ function pickAt(x, y){
   const d = g.getImageData(0, 0, 1, 1).data, hex = '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('');
   e[pc.k] = hex; if (e.d) e.d = 2; commit();
   pickEnd('Culoarea ' + hex + ' a fost aplicată.');
+}
+/* Long press on a photo (touch): the photo is lifted and follows the finger. From a template cell it leaves the cell empty;
+   dropped on another cell it goes in (an empty one is filled, a full one swaps), anywhere else it stays as a loose photo. */
+let lp = null;
+function lpCancel(){ if (lp){ clearTimeout(lp.t); lp = null; } }
+function lpLift(){
+  const e = lp && state.els.find(q => q.id === lp.id); if (!e || !e.img){ lp = null; return; }
+  const {wx, wy, pid} = lp; lp = null; tap = null;
+  try{ navigator.vibrate && navigator.vibrate(15); }catch(_){}
+  let f = e, from = null;
+  if (!e.free && tplActive()){ f = detachPhoto(e, wx, wy); from = e.id; }
+  sel = f.id; cropId = null;
+  drag = {mode:'move', id:f.id, orig:JSON.parse(JSON.stringify(f)), sx:wx, sy:wy, moved:true, fromCell:from, target:null, lifted:true};
+  try{ sc.setPointerCapture(pid); }catch(_){}
+  refreshPanel(); render();
 }
 let swapFrom = null;                       // "Schimbă cu altă poză": the photo waiting for its partner
 function swapPick(e){
@@ -981,6 +997,8 @@ sc.addEventListener('pointerdown', ev => {
   } else {
     const e = hitTest(x, y);
     setFrameSel(x >= 0 && x < W() && y >= 0 && y < H() ? Math.floor(x / FW) : null);
+    lpCancel();
+    if (ev.pointerType === 'touch' && e && e.type === 'image' && e.img) lp = {id:e.id, cx:ev.clientX, cy:ev.clientY, wx:x, wy:y, pid:ev.pointerId, t:setTimeout(lpLift, 480)};
     if (ev.pointerType === 'touch' && (!e || e.id !== sel)){ tap = {x:ev.clientX, y:ev.clientY, id:e ? e.id : null}; return; }   // touch: tap selects, dragging pans the canvas
     if (e){
       const wasSel = sel === e.id;
@@ -994,6 +1012,7 @@ sc.addEventListener('pointerdown', ev => {
 });
 sc.addEventListener('pointermove', ev => {
   const [mx, my] = evPos(ev), [x, y] = s2w(mx, my);
+  if (lp && Math.hypot(ev.clientX - lp.cx, ev.clientY - lp.cy) > 8) lpCancel();   // the finger moved first: a pan or a drag, not a long press
   if (pickColor){                                                           // eyedropper: preview the colour under the pointer
     const dpr = window.devicePixelRatio || 1, d = ctx.getImageData(Math.round(mx * dpr), Math.round(my * dpr), 1, 1).data;
     pickColor.p = [mx, my, `rgb(${d[0]},${d[1]},${d[2]})`]; sc.style.cursor = 'crosshair'; render(); return;
@@ -1077,6 +1096,7 @@ function endDrag(){
   render();
 }
 sc.addEventListener('pointerup', ev => {
+  lpCancel();
   if (tap){
     if (Math.hypot(ev.clientX - tap.x, ev.clientY - tap.y) < 10){
       if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
@@ -1088,7 +1108,7 @@ sc.addEventListener('pointerup', ev => {
   }
   endDrag();
 });
-sc.addEventListener('pointercancel', () => { tap = null; endDrag(); });
+sc.addEventListener('pointercancel', () => { lpCancel(); tap = null; endDrag(); });
 const tdist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
 sc.addEventListener('touchstart', ev => {
   if (ev.touches.length === 2){                    // pinch to zoom
@@ -1102,6 +1122,7 @@ sc.addEventListener('touchstart', ev => {
   if (hitHandle(mx, my, 18) || (e && e.id === sel)) ev.preventDefault();   // only the selected element captures the finger
 }, {passive:false});
 sc.addEventListener('touchmove', ev => {
+  if (drag && drag.lifted){ ev.preventDefault(); return; }               // a lifted photo follows the finger; the canvas must not scroll
   if (!pinch || ev.touches.length !== 2) return;
   ev.preventDefault();
   const r = sc.getBoundingClientRect(), t = ev.touches;
@@ -1180,6 +1201,11 @@ function act(a){
   if (a.startsWith('fmt:')){ state.format = a.slice(4); if (!state.els.length) state.frames = 1; const tp = tplActive(); if (tp) return applyTpl(tp[0], tp[1]); commit(); layout(); refreshPanel(); return; }   // an empty canvas goes back to one slide in the chosen format
   if (a === 'f-' || a === 'f+') return setFrames(state.frames + (a === 'f+' ? 1 : -1));
   if (a.startsWith('tpl:')) return template(a.slice(4));
+  if (isPhone() && /^(des|col):/.test(a) && a !== 'des:none' && state.els.length && !act.placing){
+    const kind = a.slice(0, 3), k = a.slice(4), id = /^\d+$/.test(k) ? +k : k;
+    return ask('Unde pui șablonul?', 'Caruselul are deja cadre. Le păstrezi și pui șablonul după ele, sau schimbi tot caruselul?', 'Adaugă după cadrele existente', 'Schimbă tot caruselul')
+      .then(r => { if (r === 'a') return appendTemplate(kind, id); if (r === 'b'){ act.placing = true; try{ return act(a); } finally{ act.placing = false; } } });
+  }
   if (a.startsWith('col:')){ const k = +a.slice(4); if (COLLAGES[k].g != null) state.gap = COLLAGES[k].g; return chooseTemplate('col', k); }
   if (a === 'des:none') return clearTemplate();
   if (a.startsWith('des:')){ const k = a.slice(4); return chooseTemplate('des', /^\d+$/.test(k) ? +k : k); }
@@ -1643,6 +1669,24 @@ function seqAdd(){
   setTimeout(() => { sc.scrollLeft = sc.scrollWidth; render(); }, 0);
 }
 /* A template that gets more frames: only the new frames receive cells, the frames already made are left as they are. */
+/* A template put after the frames already made (phone): those frames are not touched, the template's own frames are added at
+   the end and the carousel becomes a per-frame plan (the existing frames are kept as they are). */
+function appendTemplate(kind, i){
+  const T = kind === 'col' ? COLLAGES[i] : DES(i); if (!T) return;
+  const n = Math.max(1, Math.ceil(kind === 'col' ? T.p : (T.len || T.p))), f0 = state.frames;
+  if (f0 + n > MAXF) return toast('Nu mai încap ' + pl(n, 'cadru', 'cadre') + ': caruselul are cel mult ' + MAXF + '.');
+  const els = kind === 'col'
+    ? collageRects(T, n, T.g ?? state.gap ?? 30).map(r => Object.assign(newImg(null, r[0], r[1], r[2], r[3]), {radius:state.rad ?? 0}))
+    : designEls(T, n, [], false, {});
+  els.forEach(e => { e.x += f0 * FW; });
+  if (kind === 'des' && T.bg && T.bg[0] && String(T.bg[0]).toLowerCase() !== String(state.bg.c1 || '').toLowerCase())   // the template's background colour, on its own frames only
+    els.unshift({id:uid(), type:'shape', kind:'rect', x:f0 * FW, y:0, w:n * FW, h:H(), rot:0, opacity:1, fill:T.bg[0], nofill:false, stroke:'#111111', sw:0, radius:0, shadow:false, d:1});
+  seqInit(); for (let k = 0; k < n; k++) state.seq.push('keep');
+  state.frames += n; state.els.push(...els); sel = null; curFrame = f0;
+  commit(); layout(); refreshPanel();
+  setTimeout(() => { sc.scrollLeft = sc.scrollWidth; render(); }, 0);
+  toast('Șablonul e pe ' + (n > 1 ? 'cadrele ' + (f0 + 1) + '–' + (f0 + n) : 'cadrul ' + (f0 + 1)) + '. Apasă pe „+” ca să pui pozele.');
+}
 function appendTplFrames(tp, old){
   const n = state.frames, oldW = old * FW; let add = [];
   if (tp[1] === 'seq'){ for (let f = old; f < n; f++){ state.seq.push('full'); add.push(...seqCells('full', f).map(b => cellEl(b))); } }
