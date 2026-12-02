@@ -281,7 +281,7 @@ const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());   // inside the iPhone/Android app
 const ANDROID = NATIVE && !!(Capacitor.getPlatform && Capacitor.getPlatform() === 'android');
 const COARSE = matchMedia('(pointer:coarse)').matches;
-const APP_VERSION = 55;                                        // bumped by publish.sh
+const APP_VERSION = 56;                                        // bumped by publish.sh
 const UPDATE_URL = 'https://winkliii.github.io/carusel-app/';     // where the phone apps look for a newer version
 const NO_SELF_UPDATE = !!window.CARUSEL_NO_SELF_UPDATE;        // set by mobile/loader.html on iPhone: Apple does not allow apps that download their own code
 const DESKTOP = !!window.caruselDesktop;                         // inside the Mac/Windows app (desktop/preload.js)
@@ -541,6 +541,36 @@ function lpLift(){
   drag = {mode:'move', id:f.id, orig:JSON.parse(JSON.stringify(f)), sx:wx, sy:wy, moved:true, fromCell:from, target:null, lifted:true};
   try{ sc.setPointerCapture(pid); }catch(_){}
   refreshPanel(); render();
+}
+/* Moving pages: drag a page by its number above the canvas and drop it on another page's place. Pages joined by something that
+   crosses the cut between them (a panorama, a photo over the edge) move together. Undo brings the old order back. */
+function frameLabelAt(mx, my){
+  if (state.frames < 2) return null;
+  const [tx, ty] = w2s(0, 0), z = view.z, top = isPhone() ? 36 : 26;
+  if (my < ty - top || my > ty + 2 || mx < tx || mx > tx + W() * z) return null;
+  return clamp(Math.floor((mx - tx) / (FW * z)), 0, state.frames - 1);
+}
+function frameGroups(){
+  const joined = new Array(state.frames).fill(false);
+  for (const e of state.els){ const b = aabb(e); for (let k = 1; k < state.frames; k++) if (b.x0 < k * FW - 2 && b.x1 > k * FW + 2) joined[k] = true; }
+  const G = []; for (let f = 0; f < state.frames; f++){ if (f && joined[f]) G[G.length - 1].push(f); else G.push([f]); }
+  return G;
+}
+function moveFrames(G, gi, gj){
+  if (gi === gj || gi < 0 || gj < 0) return;
+  if (tplActive() && state.des !== 'seq') seqInit();                          // a template's pattern no longer lines up: keep every page as it is
+  const order = G.map((_, k) => k); order.splice(gj, 0, order.splice(gi, 1)[0]);
+  const start = {}; let f = 0; for (const k of order){ start[k] = f; f += G[k].length; }
+  const groupOf = []; G.forEach((g, k) => g.forEach(fr => { groupOf[fr] = k; }));
+  for (const e of state.els){ const b = aabb(e), k = groupOf[clamp(Math.floor((b.x0 + b.x1) / 2 / FW), 0, state.frames - 1)]; e.x += (start[k] - G[k][0]) * FW; }
+  if (state.des === 'seq' && state.seq){                                      // the per-page plan follows the pages
+    const tok = []; for (const k of state.seq){ tok.push(k); for (let q = 1; q < LAY[k].s; q++) tok.push(null); }
+    const seq = order.flatMap(k => G[k].map(fr => tok[fr])).filter(t => t !== null);
+    state.seq = seq.reduce((a, k) => a + LAY[k].s, 0) === state.frames ? seq : Array(state.frames).fill('keep');
+  }
+  sel = null; cropId = null; curFrame = start[gi];
+  commit(); refreshPanel(); render();
+  toast('Pagina ' + (G[gi][0] + 1) + ' a fost mutată pe locul ' + (start[gi] + 1) + '. „↶” o pune înapoi.');
 }
 let swapFrom = null;                       // "Schimbă cu altă poză": the photo waiting for its partner
 function swapPick(e){
@@ -856,7 +886,11 @@ function paint(){
       ctx.setLineDash([]); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, ty); ctx.lineTo(x, ty + h * z); ctx.stroke();
       ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.beginPath(); ctx.moveTo(x, ty); ctx.lineTo(x, ty + h * z); ctx.stroke();
     }
-    if (i < state.frames){ ctx.fillStyle = '#7d838c'; ctx.fillText(String(i + 1), tx + (i + .5) * FW * z, ty - 10); }
+    if (i < state.frames){
+      const lx = tx + (i + .5) * FW * z;
+      if (isPhone()){ ctx.fillStyle = '#2b2f36'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(lx - 22, ty - 31, 44, 22, 11); else ctx.rect(lx - 22, ty - 31, 44, 22); ctx.fill(); ctx.fillStyle = '#c9ced6'; ctx.fillText((state.frames > 1 ? '⇆ ' : '') + (i + 1), lx, ty - 16); }
+      else { ctx.fillStyle = '#7d838c'; ctx.fillText(String(i + 1), lx, ty - 10); }
+    }
   }
   ctx.setLineDash([]);
   if (openSec.seq && state.des === 'seq' && state.seq && !getSel() && !drag){
@@ -886,6 +920,15 @@ function paint(){
     const t = state.els.find(c => c.id === drag.target);
     if (t){ const c = [[-1,-1],[1,-1],[1,1],[-1,1]].map(([a, b]) => w2s(...local2world(t, a * t.w / 2, b * t.h / 2)));
       ctx.fillStyle = 'rgba(47,143,255,.18)'; ctx.strokeStyle = CROPC; ctx.lineWidth = 3; ctx.beginPath(); c.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  }
+  if (drag && drag.mode === 'frame' && drag.moved){                          // moving a page: where it was, where it goes
+    const G = drag.G, g = G[drag.gi], x0 = tx + g[0] * FW * z, gw = g.length * FW * z;
+    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(x0, ty, gw, h * z);
+    if (drag.gj != null && drag.gj !== drag.gi){ const t = G[drag.gj], t0 = tx + t[0] * FW * z; ctx.setLineDash([7, 5]); ctx.strokeStyle = CROPC; ctx.lineWidth = 2; ctx.strokeRect(t0 + 2, ty + 2, t.length * FW * z - 4, h * z - 4); ctx.setLineDash([]); }
+    const gx = x0 + drag.mx - drag.sx;
+    ctx.fillStyle = 'rgba(47,143,255,.22)'; ctx.fillRect(gx, ty, gw, h * z); ctx.strokeStyle = CROPC; ctx.lineWidth = 3; ctx.strokeRect(gx, ty, gw, h * z);
+    ctx.fillStyle = '#fff'; ctx.font = '700 22px -apple-system,"Segoe UI",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(g.length > 1 ? (g[0] + 1) + '–' + (g[g.length - 1] + 1) : String(g[0] + 1), gx + gw / 2, ty + h * z / 2);
   }
   // snap guides
   if (drag && drag.guides){
@@ -990,6 +1033,8 @@ sc.addEventListener('pointerdown', ev => {
   if (pickColor){ ev.preventDefault(); tap = null; return pickAt(x, y); }
   if (swapFrom){ ev.preventDefault(); tap = null; return swapPick(hitTest(x, y)); }
   const pb = plusBtn(); if (pb && Math.hypot(mx - pb[0], my - pb[1]) <= pb[2] + (ev.pointerType === 'touch' ? 10 : 4)){ ev.preventDefault(); tap = null; return addFrame(); }
+  const fl = frameLabelAt(mx, my);
+  if (fl != null){ ev.preventDefault(); tap = null; lpCancel(); const G = frameGroups(); drag = {mode:'frame', G, gi:G.findIndex(g => g.includes(fl)), gj:null, sx:mx, mx, moved:false}; sc.setPointerCapture(ev.pointerId); return render(); }
   const hd = hitHandle(mx, my, ev.pointerType === 'touch' ? 18 : 10);
   if (hd){
     const e = getSel();
@@ -1021,9 +1066,16 @@ sc.addEventListener('pointermove', ev => {
     const hd = hitHandle(mx, my, 10);
     const over = hitTest(x, y), pb = plusBtn();
     if (pb && Math.hypot(mx - pb[0], my - pb[1]) <= pb[2] + 4){ sc.style.cursor = 'pointer'; sc.title = 'Adaugă un cadru'; return; }
+    if (frameLabelAt(mx, my) != null){ sc.style.cursor = 'grab'; sc.title = 'Trage ca să muți pagina'; return; }
     sc.title = '';
     sc.style.cursor = hd ? (hd.rot ? 'grab' : 'nwse-resize') : over ? (cropping() === over ? 'grab' : 'move') : 'default';
     return;
+  }
+  if (drag.mode === 'frame'){
+    drag.mx = mx; drag.moved = drag.moved || Math.abs(mx - drag.sx) > 6;
+    if (mx < 30) sc.scrollLeft -= 18; else if (mx > sc.clientWidth - 30) sc.scrollLeft += 18;   // near the edge: scroll to reach far pages
+    const t = clamp(Math.floor(s2w(mx, my)[0] / FW), 0, state.frames - 1); drag.gj = drag.G.findIndex(g => g.includes(t));
+    sc.style.cursor = 'grabbing'; return render();
   }
   const e = getSel(), o = drag.orig; if (!e) return;
   drag.moved = true; drag.guides = null; if (e.d) e.d = 2;
@@ -1090,6 +1142,7 @@ sc.addEventListener('pointermove', ev => {
 function endDrag(){
   if (!drag) return;
   const d = drag, moved = d.moved; drag = null;
+  if (d.mode === 'frame'){ if (moved) moveFrames(d.G, d.gi, d.gj); return render(); }
   if (moved && d.mode === 'move'){ const e = state.els.find(x => x.id === d.id); if (e && e.free) dropPhoto(e, d); }
   if (moved){ commit(); refreshPanel(); }
   else if (d.mode === 'move'){ const e = getSel(); if (e && isSlot(e)) pickImage(e.id); }   // a click on an empty cell (the +) opens the photo picker at once
@@ -1119,10 +1172,10 @@ sc.addEventListener('touchstart', ev => {
   if (ev.touches.length !== 1) return;
   const r = sc.getBoundingClientRect(), mx = ev.touches[0].clientX - r.left, my = ev.touches[0].clientY - r.top;
   const e = hitTest(...s2w(mx, my));
-  if (hitHandle(mx, my, 18) || (e && e.id === sel)) ev.preventDefault();   // only the selected element captures the finger
+  if (hitHandle(mx, my, 18) || (e && e.id === sel) || frameLabelAt(mx, my) != null) ev.preventDefault();   // only the selected element (or a page number) captures the finger
 }, {passive:false});
 sc.addEventListener('touchmove', ev => {
-  if (drag && drag.lifted){ ev.preventDefault(); return; }               // a lifted photo follows the finger; the canvas must not scroll
+  if (drag && (drag.lifted || drag.mode === 'frame')){ ev.preventDefault(); return; }               // a lifted photo follows the finger; the canvas must not scroll
   if (!pinch || ev.touches.length !== 2) return;
   ev.preventDefault();
   const r = sc.getBoundingClientRect(), t = ev.touches;
