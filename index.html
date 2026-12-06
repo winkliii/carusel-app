@@ -281,7 +281,7 @@ const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());   // inside the iPhone/Android app
 const ANDROID = NATIVE && !!(Capacitor.getPlatform && Capacitor.getPlatform() === 'android');
 const COARSE = matchMedia('(pointer:coarse)').matches;
-const APP_VERSION = 56;                                        // bumped by publish.sh
+const APP_VERSION = 57;                                        // bumped by publish.sh
 const UPDATE_URL = 'https://winkliii.github.io/carusel-app/';     // where the phone apps look for a newer version
 const NO_SELF_UPDATE = !!window.CARUSEL_NO_SELF_UPDATE;        // set by mobile/loader.html on iPhone: Apple does not allow apps that download their own code
 const DESKTOP = !!window.caruselDesktop;                         // inside the Mac/Windows app (desktop/preload.js)
@@ -486,10 +486,10 @@ function autoArrange(only){                // only = Set of photo ids to conside
   return moved;
 }
 /* Dragging a photo out of its template cell: the cell is left empty and the photo becomes a loose one (free) that can go
-   anywhere. Dropped on a cell it goes into that cell (an empty one is filled; a full one swaps photos with where it came from). */
+   anywhere. Dropped on a cell it goes into that cell (only an empty one takes it; over a full one it just lies on top). */
 function cellAt(x, y, skip){
   for (let i = state.els.length - 1; i >= 0; i--){
-    const c = state.els[i]; if (c.type !== 'image' || c.free || c.id === skip) continue;
+    const c = state.els[i]; if (c.type !== 'image' || c.free || c.img || c.id === skip) continue;
     const [lx, ly] = world2local(c, x, y); if (Math.abs(lx) <= c.w / 2 && Math.abs(ly) <= c.h / 2) return c;
   }
   return null;
@@ -502,14 +502,9 @@ function detachPhoto(cell, x, y){          // returns the new loose photo, centr
   state.els.push(e); return e;
 }
 function dropPhoto(e, d){                   // end of dragging a loose photo
-  const t = d.target && state.els.find(c => c.id === d.target), from = d.fromCell && state.els.find(c => c.id === d.fromCell);
+  const t = d.target && state.els.find(c => c.id === d.target);
   if (!t) return;
-  const had = !!t.img;
-  movePhoto(t, e);                                                           // the cell takes the dragged photo; e now holds what the cell had
-  if (!had){ state.els.splice(state.els.indexOf(e), 1); sel = t.id; return; }
-  if (from && isSlot(from)){ movePhoto(from, e); state.els.splice(state.els.indexOf(e), 1); sel = t.id; return; }
-  Object.assign(e, {x:d.orig.x, y:d.orig.y});                               // a loose photo swapped with a cell takes the cell's photo back to where it started
-  sel = t.id;
+  movePhoto(t, e); state.els.splice(state.els.indexOf(e), 1); sel = t.id;   // the empty cell takes the dragged photo
 }
 /* Eyedropper for the text colour: the next click on the canvas takes the colour of the picture under it (the text itself is
    left out, so the colour comes from what is behind it). While it waits, a swatch next to the pointer shows the colour. */
@@ -528,7 +523,7 @@ function pickAt(x, y){
   pickEnd('Culoarea ' + hex + ' a fost aplicată.');
 }
 /* Long press on a photo (touch): the photo is lifted and follows the finger. From a template cell it leaves the cell empty;
-   dropped on another cell it goes in (an empty one is filled, a full one swaps), anywhere else it stays as a loose photo. */
+   dropped on an empty cell it goes in, anywhere else (over another photo too) it stays as a loose photo. */
 let lp = null;
 function lpCancel(){ if (lp){ clearTimeout(lp.t); lp = null; } }
 function lpLift(){
@@ -571,13 +566,6 @@ function moveFrames(G, gi, gj){
   sel = null; cropId = null; curFrame = start[gi];
   commit(); refreshPanel(); render();
   toast('Pagina ' + (G[gi][0] + 1) + ' a fost mutată pe locul ' + (start[gi] + 1) + '. „↶” o pune înapoi.');
-}
-let swapFrom = null;                       // "Schimbă cu altă poză": the photo waiting for its partner
-function swapPick(e){
-  const a = state.els.find(x => x.id === swapFrom); swapFrom = null; sc.classList.remove('swap');
-  if (!a || !e || e.type !== 'image' || e.id === a.id){ toast('Schimbul a fost anulat.'); return render(); }
-  if (e.img) movePhoto(a, e); else { movePhoto(e, a); }                 // an empty cell simply takes the photo
-  sel = e.id; cropId = null; commit(); refreshPanel(); render();
 }
 function fontOf(e){ return (e.italic ? 'italic ' : '') + (e.bold ? '700 ' : '400 ') + e.size + 'px "' + e.font + '", sans-serif'; }
 const glyphs = l => Array.from(l);
@@ -958,7 +946,7 @@ function paint(){
     }
     // size / position badge, in export pixels
     const b = aabb(e), act = drag && drag.moved ? drag.mode : '';
-    const t = swapFrom === e.id ? 'Apasă pe poza cu care o schimbi' : crop ? (COARSE ? 'Trage poza · scoasă din chenar, o muți' : 'Trage poza · scoasă din chenar, o muți · Enter = gata') : act === 'move' ? (rb => 'X ' + pct(rb.x) + '  ·  Y ' + pct(rb.y))(relBox(e)) : act === 'rotate' ? e.rot + '°' : (rb => Math.round(e.w) + ' × ' + Math.round(e.h) + ' px  ·  ' + pct(rb.w) + ' × ' + pct(rb.h))(relBox(e));
+    const t = crop ? (COARSE ? 'Trage poza · scoasă din chenar, o muți' : 'Trage poza · scoasă din chenar, o muți · Enter = gata') : act === 'move' ? (rb => 'X ' + pct(rb.x) + '  ·  Y ' + pct(rb.y))(relBox(e)) : act === 'rotate' ? e.rot + '°' : (rb => Math.round(e.w) + ' × ' + Math.round(e.h) + ' px  ·  ' + pct(rb.w) + ' × ' + pct(rb.h))(relBox(e));
     ctx.font = '600 11px -apple-system,"Segoe UI",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const bw = ctx.measureText(t).width + 14, vw = cv.width / dpr, vh = cv.height / dpr;
     const bx = clamp(w2s(b.cx, 0)[0], bw / 2 + 4, Math.max(bw / 2 + 4, vw - bw / 2 - 4)), by = clamp(w2s(0, b.y1)[1] + 20, 14, Math.max(14, vh - 14));
@@ -1031,7 +1019,6 @@ sc.addEventListener('pointerdown', ev => {
   if (mx > sc.clientWidth || my > sc.clientHeight) return;      // scrollbar
   const [x, y] = s2w(mx, my);
   if (pickColor){ ev.preventDefault(); tap = null; return pickAt(x, y); }
-  if (swapFrom){ ev.preventDefault(); tap = null; return swapPick(hitTest(x, y)); }
   const pb = plusBtn(); if (pb && Math.hypot(mx - pb[0], my - pb[1]) <= pb[2] + (ev.pointerType === 'touch' ? 10 : 4)){ ev.preventDefault(); tap = null; return addFrame(); }
   const fl = frameLabelAt(mx, my);
   if (fl != null){ ev.preventDefault(); tap = null; lpCancel(); const G = frameGroups(); drag = {mode:'frame', G, gi:G.findIndex(g => g.includes(fl)), gj:null, sx:mx, mx, moved:false}; sc.setPointerCapture(ev.pointerId); return render(); }
@@ -1225,7 +1212,6 @@ window.addEventListener('keydown', ev => {
   const cr = cropping();
   if (k === 'enter' && e.type === 'image' && e.img){ ev.preventDefault(); return setCrop(!cr); }
   if (k === 'escape' && pickColor){ ev.preventDefault(); return pickEnd('Pipeta a fost anulată.'); }
-  if (k === 'escape' && swapFrom){ ev.preventDefault(); return swapPick(null); }
   if (k === 'escape' && cr){ ev.preventDefault(); return setCrop(false); }
   if (cr && k.startsWith('arrow')){                     // nudge the photo inside its frame
     ev.preventDefault(); const d = ev.shiftKey ? .05 : .01;
@@ -1285,7 +1271,6 @@ function act(a){
   if (!e) return;
   if (a === 'pick') return pickImage(e.id);
   if (a === 'pipette') return pickColor ? pickEnd() : pickStart(e, 'color');
-  if (a === 'swap'){ swapFrom = e.id; cropId = null; sc.classList.add('swap'); toast('Apasă acum pe poza (sau celula) cu care vrei să o schimbi.'); refreshPanel(); return render(); }
   if (a === 'crop') return setCrop(true);
   if (a === 'cropdone') return setCrop(false);
   if (a.startsWith('fx:')) e.fx = Object.assign({}, FX0, FX_PRESETS[+a.slice(3)][1]);
@@ -1988,7 +1973,7 @@ function refreshPanel(){
       const rb = relBox(e);
       h += `<h3>Imagine</h3><div class="tip" style="margin:0 0 8px">Pe pânză: <b>${Math.round(e.w)} × ${Math.round(e.h)} px</b><br>Din cadru: <b data-rel>${pct(rb.w)} × ${pct(rb.h)}</b>, la <b data-pos>X ${pct(rb.x)} · Y ${pct(rb.y)}</b> (cadrul ${rb.f + 1})${im ? `<br>Poza originală: ${im.w} × ${im.h} px${up > 1.25 ? '<br>⚠︎ Poza e mărită peste rezoluția ei și poate ieși neclară.' : ''}` : ''}</div>
       ${e.img ? (cropping() ? `<div class="row"><button class="btn primary" style="flex:1" data-act="cropdone">✓ Gata cu reîncadrarea</button></div><div class="tip" style="margin:0 0 8px">Trage poza ca să alegi ce se vede în chenar${COARSE ? '' : '; rotița mouse-ului mărește'}. Dacă o tragi afară din chenar, o muți unde vrei, iar pusă peste altă celulă, intră în ea. După „Gata”${COARSE ? '' : ' (sau <kbd>Enter</kbd>)'} poți muta și redimensiona chenarul.</div>` : `<div class="row"><button class="btn" style="flex:1" data-act="crop">⛶ Reîncadrează poza</button></div>`) : ''}
-      ${e.img && state.els.filter(x => x.type === 'image').length > 1 ? `<div class="row"><button class="btn ${swapFrom === e.id ? 'on' : ''}" style="flex:1" data-act="swap">⇄ Schimbă cu altă poză</button></div>` : ''}<div class="grid2"><button class="btn" data-act="fill">Umple cadrul</button><button class="btn" data-act="fillall">Umple tot</button><button class="btn" data-act="flip">Oglindește</button><button class="btn" data-act="pick">${e.img ? 'Schimbă poza' : 'Alege poza'}</button></div>
+      <div class="grid2"><button class="btn" data-act="fill">Umple cadrul</button><button class="btn" data-act="fillall">Umple tot</button><button class="btn" data-act="flip">Oglindește</button><button class="btn" data-act="pick">${e.img ? 'Schimbă poza' : 'Alege poza'}</button></div>
       <h3>Decupaj</h3>${rng('Zoom', 'cz', 1, 4, 0.01, e.cz)}${rng('Orizontal', 'cx', 0, 1, 0.005, e.cx)}${rng('Vertical', 'cy', 0, 1, 0.005, e.cy)}
       <h3>Filtru</h3><div class="seg chips">${FX_PRESETS.map(([n, v], i) => `<button class="btn ${JSON.stringify(Object.assign({}, FX0, v)) === JSON.stringify(fx) ? 'on' : ''}" data-act="fx:${i}">${n}</button>`).join('')}</div>
       ${rng('Luminozitate', 'br', -100, 100, 1, fx.br, 'fx')}${rng('Contrast', 'ct', -100, 100, 1, fx.ct, 'fx')}${rng('Saturație', 'sat', -100, 100, 1, fx.sat, 'fx')}${rng('Căldură', 'warm', -100, 100, 1, fx.warm, 'fx')}${rng('Estompare', 'fade', 0, 100, 1, fx.fade, 'fx')}${rng('Neclaritate', 'blur', 0, 100, 1, fx.blur, 'fx')}
