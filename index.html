@@ -281,7 +281,7 @@ const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());   // inside the iPhone/Android app
 const ANDROID = NATIVE && !!(Capacitor.getPlatform && Capacitor.getPlatform() === 'android');
 const COARSE = matchMedia('(pointer:coarse)').matches;
-const APP_VERSION = 57;                                        // bumped by publish.sh
+const APP_VERSION = 58;                                        // bumped by publish.sh
 const UPDATE_URL = 'https://winkliii.github.io/carusel-app/';     // where the phone apps look for a newer version
 const NO_SELF_UPDATE = !!window.CARUSEL_NO_SELF_UPDATE;        // set by mobile/loader.html on iPhone: Apple does not allow apps that download their own code
 const DESKTOP = !!window.caruselDesktop;                         // inside the Mac/Windows app (desktop/preload.js)
@@ -428,17 +428,20 @@ async function addFiles(files, at){
     .sort((a, b) => (a.x + a.w / 2) - (b.x + b.w / 2) || a.y - b.y), tp = tplActive();
   const free = slots.length, extra = ids.length - free;
   while (ids.length && slots.length) into(slots.shift());
-  if (!tp){                                                                       // no template: loose photos, cascaded
+  const loose = () => {                                                          // loose photos where they were dropped, cascaded
     const c = at || viewCenter();
-    ids.splice(0).forEach((id, n) => { const im = images.get(id), h = H() * 0.62, w = h * im.w / im.h, o = n * 70; last = newImg(id, c.x - w / 2 + o, c.y - h / 2 + o * 0.4, w, h); state.els.push(last); });
-    return done();
-  }
+    ids.splice(0).forEach((id, n) => { const im = images.get(id), h = H() * 0.62, w = h * im.w / im.h, o = n * 70; last = newImg(id, c.x - w / 2 + o, c.y - h / 2 + o * 0.4, w, h); if (tp) last.free = true; state.els.push(last); });
+  };
+  if (!tp){ loose(); return done(); }                                             // no template: loose photos
   if (extra > 0){                                                                 // more photos than the template has room for
     const total = photoCount() + extra, cnt = n => capacity(tp[0], tp[1], n) - capacity(tp[0], tp[1], state.frames);   // places the extra frames would add
     let need = state.frames; while (need < MAXF && cnt(need) < extra) need++;
     const room = photoCount() + cnt(need), grow = need > state.frames;
     const fits = photoCount();                                                    // what the template holds as it is
-    const r = await ask('Prea multe poze pentru șablon', `Șablonul are loc pentru ${pl(fits, 'poză', 'poze')} pe ${pl(state.frames, 'cadru', 'cadre')}, iar tu ai ${total}. Vrei să reduci numărul de poze?` + (grow ? (room < total ? ` Chiar și pe ${need} cadre încap doar ${room}.` : '') : ' Șablonul nu se mai poate extinde.'),
+    const r = at && !target                                                      // dropped on the page: a new page only if asked for, else the photo stays where it was dropped
+      ? await ask(extra > 1 ? 'Unde pui pozele?' : 'Unde pui poza?', `Nu mai e niciun loc gol pentru ${pl(extra, 'poză', 'poze')}. O pui pe aceeași pagină cu celelalte, unde ai lăsat-o, sau pe o pagină nouă?`,
+          grow ? (need - state.frames > 1 ? `Pe ${need - state.frames} pagini noi` : 'Pe o pagină nouă') : null, 'Pe aceeași pagină').then(q => q === 'b' ? (loose(), 'b') : q)
+      : await ask('Prea multe poze pentru șablon', `Șablonul are loc pentru ${pl(fits, 'poză', 'poze')} pe ${pl(state.frames, 'cadru', 'cadre')}, iar tu ai ${total}. Vrei să reduci numărul de poze?` + (grow ? (room < total ? ` Chiar și pe ${need} cadre încap doar ${room}.` : '') : ' Șablonul nu se mai poate extinde.'),
       grow ? `Nu, extinde la ${need} cadre` : null, free ? `Da, păstrează doar primele ${fits}` : `Da, nu mai adăuga ${pl(extra, 'poză', 'poze')}`);
     if (r === 'a'){
       const old = state.frames; state.frames = need; appendTplFrames(tp, old);   // new frames after the existing ones; those are not touched
