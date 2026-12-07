@@ -103,13 +103,16 @@ dialog h2{margin:0 0 12px;font-size:16px}
 #pvInfo{text-align:center;color:var(--muted);margin-top:8px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:9px 14px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
 #toast.on{opacity:1}
-#mtabs,#mact,.shead,.steps,.plbl{display:none}
+#mtabs,#mact,.shead,.steps,.plbl,#bDelPg{display:none}
 @media (max-width:760px){
   /* phone layout: a tab bar at the bottom, the panel as a sheet that slides up with only what the tab is about */
   body.phone{--tabh:62px}
   body.phone main{padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom))}
   body.phone #bAdd,body.phone #bEl,body.phone #bPanel{display:none !important}
   body.phone header .plbl{display:inline}
+  body.phone header #bDelPg{display:inline-block}
+  body.phone header #bNew,body.phone header #bLib,body.phone header .btn.icon{flex-basis:33px;min-width:33px}   /* room for the bin */
+  @media (max-width:379px){ body.phone header .plbl{display:none} }   /* narrow phones: ▶ without „Vezi”, so the bar still fits with the bin */
   body.phone header #bPrev,body.phone header #bDl{flex:0 0 auto;padding:8px 11px}
   body.phone #mtabs,body.phone.selm #mact{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;height:calc(var(--tabh) + env(safe-area-inset-bottom));padding:0 4px env(safe-area-inset-bottom);background:var(--panel);border-top:1px solid var(--line)}
   body.phone.selm #mtabs{display:none}
@@ -162,6 +165,7 @@ dialog h2{margin:0 0 12px;font-size:16px}
   <button class="btn" id="bEl" title="Text, forme și stickere"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" style="vertical-align:-2px"><rect x="1.500" y="6.500" width="8" height="8" rx="1"/><circle cx="10.500" cy="5.500" r="4"/></svg><span class="lbl"> Elemente</span></button>
   <button class="btn icon" id="bUndo" title="Anulează" aria-label="Anulează">↶</button>
   <button class="btn icon" id="bRedo" title="Refă" aria-label="Refă">↷</button>
+  <button class="btn icon" id="bDelPg" title="Șterge pagina" aria-label="Șterge pagina pe care lucrezi"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.8 6.8v4.4M9.2 6.8v4.4"/></svg></button>
   <div class="sp"></div>
   <button class="btn icon" id="bZo" title="Micșorează">−</button>
   <span class="zoomlbl" id="zl">100%</span>
@@ -281,7 +285,7 @@ const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());   // inside the iPhone/Android app
 const ANDROID = NATIVE && !!(Capacitor.getPlatform && Capacitor.getPlatform() === 'android');
 const COARSE = matchMedia('(pointer:coarse)').matches;
-const APP_VERSION = 62;                                        // bumped by publish.sh
+const APP_VERSION = 63;                                        // bumped by publish.sh
 const UPDATE_URL = 'https://winkliii.github.io/carusel-app/';     // where the phone apps look for a newer version
 const NO_SELF_UPDATE = !!window.CARUSEL_NO_SELF_UPDATE;        // set by mobile/loader.html on iPhone: Apple does not allow apps that download their own code
 const DESKTOP = !!window.caruselDesktop;                         // inside the Mac/Windows app (desktop/preload.js)
@@ -340,7 +344,7 @@ function travel(d){
   if (!getSel()) sel = null;
   layout(); refreshPanel(); syncButtons(); scheduleSave();
 }
-function syncButtons(){ $('bUndo').disabled = hi <= 0; $('bRedo').disabled = hi >= hist.length - 1; $('hint').style.display = state.els.length ? 'none' : 'flex'; }
+function syncButtons(){ $('bUndo').disabled = hi <= 0; $('bRedo').disabled = hi >= hist.length - 1; $('bDelPg').disabled = state.frames <= 1; $('hint').style.display = state.els.length ? 'none' : 'flex'; }
 
 let dbp = null;
 function db(){
@@ -837,8 +841,8 @@ function setFrameSel(f){ if (f === curFrame) return; curFrame = f; seqSel = null
 const frameEls = i => state.els.filter(e => { const b = aabb(e); return b.x1 > i * FW + 2 && b.x0 < (i + 1) * FW - 2; });
 const frameEmpty = i => i != null && i < state.frames && frameEls(i).every(e => tplActive() && (isSlot(e) || e.d === 1));
 const emptyFrameSel = () => { const e = getSel(); return state.frames > 1 && (!e || isSlot(e) || e.d === 1) && frameEmpty(curFrame) ? curFrame : null; };   // bare canvas, or an empty cell, on an empty frame
-function deleteFrame(i){
-  if (i == null || !frameEmpty(i)) return;
+function deleteFrame(i, force){
+  if (i == null || (!force && !frameEmpty(i))) return;
   if (state.frames <= 1) return toast('Caruselul are un singur cadru.');
   const x0 = i * FW, x1 = x0 + FW, m = v => v <= x0 ? v : v >= x1 ? v - FW : x0, tp = tplActive();
   state.els = state.els.filter(e => {
@@ -862,6 +866,25 @@ function plusBtn(){                        // the round + after the last frame: 
   if (state.frames >= MAXF) return null;
   const [x, y] = w2s(W(), H() / 2); return [x + 22, y, 15];
 }
+/* Phone: the bin at the top deletes the page being worked on (the selected photo's page, the page last tapped, else the one in
+   the middle of the screen). A page with something on it is asked about first; undo brings it back either way. */
+function pageNow(){
+  const e = getSel(); if (e){ const b = aabb(e); return clamp(Math.floor((b.x0 + b.x1) / 2 / FW), 0, state.frames - 1); }
+  if (curFrame != null && curFrame < state.frames) return curFrame;
+  return clamp(Math.floor(viewCenter().x / FW), 0, state.frames - 1);
+}
+async function deletePage(){
+  if (state.frames <= 1) return toast('Caruselul are o singură pagină.');
+  const i = pageNow();
+  if (!frameEmpty(i) && frameEls(i).length && await ask('Ștergi pagina ' + (i + 1) + '?', 'Pagina se șterge cu tot ce e pe ea. „↶” o aduce înapoi.', null, 'Șterge pagina') !== 'b') return;
+  sel = null; cropId = null; deleteFrame(i, true);
+}
+/* Phone, empty carousel: a "+ Adaugă poze" button in the middle of each page, so the round + after the last page is not the only one */
+function emptyAdd(){
+  if (!isPhone() || state.els.length) return null;
+  const [x, y] = w2s(0, H() / 2), z = view.z; return [x, y, FW * z];
+}
+function emptyAddAt(mx, my){ const a = emptyAdd(); if (!a || Math.abs(my - a[1]) > 26) return null; const f = Math.floor((mx - a[0]) / a[2]); return f >= 0 && f < state.frames && Math.abs(mx - a[0] - (f + .5) * a[2]) < 82 ? f : null; }
 async function addFrame(){ await setFrames(state.frames + 1); sc.scrollLeft = sc.scrollWidth; render(); }   // and show the new frame
 function paint(){
   raf = 0;
@@ -901,6 +924,11 @@ function paint(){
     const [px, py, col] = pickColor.p, cx = px + 26, cy = py - 26;
     ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
     ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2); ctx.stroke();
+  }
+  const ea = emptyAdd();
+  if (ea){
+    ctx.font = '600 15px -apple-system,"Segoe UI",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let f = 0; f < state.frames; f++){ const cx = ea[0] + (f + .5) * ea[2]; ctx.fillStyle = '#2b2f36'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(cx - 78, ea[1] - 22, 156, 44, 22); else ctx.rect(cx - 78, ea[1] - 22, 156, 44); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.fillText('＋  Adaugă poze', cx, ea[1] + 1); }
   }
   const pb = plusBtn();
   if (pb){
@@ -1023,6 +1051,7 @@ sc.addEventListener('pointerdown', ev => {
   const [x, y] = s2w(mx, my);
   if (pickColor){ ev.preventDefault(); tap = null; return pickAt(x, y); }
   const pb = plusBtn(); if (pb && Math.hypot(mx - pb[0], my - pb[1]) <= pb[2] + (ev.pointerType === 'touch' ? 10 : 4)){ ev.preventDefault(); tap = null; return addFrame(); }
+  const ef = emptyAddAt(mx, my); if (ef != null){ ev.preventDefault(); tap = null; curFrame = ef; pickFor = null; return $('fImg').click(); }
   const fl = frameLabelAt(mx, my);
   if (fl != null){ ev.preventDefault(); tap = null; lpCancel(); const G = frameGroups(); drag = {mode:'frame', G, gi:G.findIndex(g => g.includes(fl)), gj:null, sx:mx, mx, moved:false}; sc.setPointerCapture(ev.pointerId); return render(); }
   const hd = hitHandle(mx, my, ev.pointerType === 'touch' ? 18 : 10);
@@ -1894,7 +1923,7 @@ function phoneSync(){                               // called on start, on rotat
   if (!on){ msheet = null; document.body.classList.remove('sheet', 'selm'); if (typeof HINT === 'string') $('hint').innerHTML = HINT; return; }
   document.body.classList.toggle('selm', !!getSel());
   document.querySelectorAll('#mtabs button').forEach(b => b.classList.toggle('on', b.dataset.m === msheet));
-  $('hint').innerHTML = !guide ? HINT : `<div class="steps"><b>Cum faci un carusel</b><button data-m="tpl"><span>1</span>Alege un șablon</button><button data-m="photos"><span>2</span>Adaugă pozele</button><button data-m="dl"><span>3</span>Salvează pozele</button><small>Sau apasă direct „Poze” jos și așază-le cum vrei.</small><button class="noguide" data-m="noguide">Nu mai afișa</button></div>`;
+  $('hint').innerHTML = !guide ? '' : `<div class="steps"><b>Cum faci un carusel</b><button data-m="tpl"><span>1</span>Alege un șablon</button><button data-m="photos"><span>2</span>Adaugă pozele</button><button data-m="dl"><span>3</span>Salvează pozele</button><small>Sau apasă direct „Poze” jos și așază-le cum vrei.</small><button class="noguide" data-m="noguide">Nu mai afișa</button></div>`;
 }
 function phoneFilter(){                             // the sheet shows only its sections, under a title with a „Gata” button
   if (!isPhone()) return;
@@ -2521,6 +2550,7 @@ $('dlgClip').addEventListener('close', () => {
 
 $('dlVideo').onclick = exportVideo;
 $('bUndo').onclick = () => travel(-1);
+$('bDelPg').onclick = () => deletePage();
 $('bRedo').onclick = () => travel(1);
 $('bZo').onclick = () => setZoom(view.z / 1.25);
 $('bZi').onclick = () => setZoom(view.z * 1.25);
