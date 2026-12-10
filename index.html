@@ -285,7 +285,7 @@ const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());   // inside the iPhone/Android app
 const ANDROID = NATIVE && !!(Capacitor.getPlatform && Capacitor.getPlatform() === 'android');
 const COARSE = matchMedia('(pointer:coarse)').matches;
-const APP_VERSION = 65;                                        // bumped by publish.sh
+const APP_VERSION = 66;                                        // bumped by publish.sh
 const UPDATE_URL = 'https://winkliii.github.io/carusel-app/';     // where the phone apps look for a newer version
 const NO_SELF_UPDATE = !!window.CARUSEL_NO_SELF_UPDATE;        // set by mobile/loader.html on iPhone: Apple does not allow apps that download their own code
 const DESKTOP = !!window.caruselDesktop;                         // inside the Mac/Windows app (desktop/preload.js)
@@ -1294,6 +1294,7 @@ function act(a){
   if (a === 'des:none') return clearTemplate();
   if (a.startsWith('des:')){ const k = a.slice(4); return chooseTemplate('des', /^\d+$/.test(k) ? +k : k); }
   if (a.startsWith('txt:')) return addText(TEXT_STYLES[+a.slice(4)].o);
+  if (a === 'delpage') return deletePage();
   if (a === 'delframe'){ const f = emptyFrameSel(); sel = null; return deleteFrame(f); }
   if (a.startsWith('lay:')) return seqLayout(a.slice(4));
   if (a.startsWith('seqsel:')){ const j = +a.slice(7); if (state.des === 'seq') seqSel = j; else { curFrame = j; seqSel = null; } refreshPanel(); return render(); }
@@ -1983,7 +1984,7 @@ function refreshPanel(){
     h += `<h3>Format</h3><div class="seg">${Object.keys(FORMATS).map(f => `<button class="btn ${f === state.format ? 'on' : ''}" data-act="fmt:${f}">${f}</button>`).join('')}</div>
     <h3>Cadre (slide-uri)</h3><div class="row"><button class="btn icon" data-act="f-" aria-label="Mai puține cadre">−</button><div style="flex:1;text-align:center;font-size:16px;font-weight:600">${state.frames}</div><button class="btn icon" data-act="f+" aria-label="Mai multe cadre">＋</button></div>
     <div class="seg">${[3, 5, 10, 20].map(n => `<button class="btn ${state.frames === n ? 'on' : ''}" data-act="fn:${n}">${n}</button>`).join('')}</div>
-    ${emptyFrameSel() != null ? `<div class="row"><button class="btn danger" style="flex:1" data-act="delframe">Șterge cadrul ${curFrame + 1} (e gol)</button></div>` : ''}
+    ${state.frames > 1 ? `<div class="row"><button class="btn danger" style="flex:1" data-act="delpage">🗑 Șterge pagina ${pageNow() + 1}</button></div>` : ''}
     ${tplActive() && photoCount() > 1 ? '<div class="row"><button class="btn" style="flex:1" data-act="arrange">✦ Aranjează automat pozele</button></div><div class="tip" style="margin:0 0 4px">Păstrează ordinea de la un cadru la altul și pune fiecare poză în celula care i se potrivește ca formă, ca să se taie cât mai puțin din ea.</div>' : ''}
     <h3>Șabloane moderne (${DSHOW.length})</h3>
     <div class="cgrid">${(allDes ? DSHOW : DSHOW.slice(0, 6)).map(i => `<button class="btn ${state.des === i ? 'on' : ''}" data-act="des:${i}">${dthumb(DESIGNS[i])}${DESIGNS[i].n}</button>`).join('')}</div>
