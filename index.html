@@ -285,7 +285,7 @@ const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());   // inside the iPhone/Android app
 const ANDROID = NATIVE && !!(Capacitor.getPlatform && Capacitor.getPlatform() === 'android');
 const COARSE = matchMedia('(pointer:coarse)').matches;
-const APP_VERSION = 64;                                        // bumped by publish.sh
+const APP_VERSION = 65;                                        // bumped by publish.sh
 const UPDATE_URL = 'https://winkliii.github.io/carusel-app/';     // where the phone apps look for a newer version
 const NO_SELF_UPDATE = !!window.CARUSEL_NO_SELF_UPDATE;        // set by mobile/loader.html on iPhone: Apple does not allow apps that download their own code
 const DESKTOP = !!window.caruselDesktop;                         // inside the Mac/Windows app (desktop/preload.js)
@@ -892,7 +892,7 @@ function emptyAdd(){
   const [x, y] = w2s(0, H() / 2), z = view.z; return [x, y, FW * z];
 }
 function emptyAddAt(mx, my){ const a = emptyAdd(); if (!a || Math.abs(my - a[1]) > 26) return null; const f = Math.floor((mx - a[0]) / a[2]); return f >= 0 && f < state.frames && Math.abs(mx - a[0] - (f + .5) * a[2]) < 82 ? f : null; }
-async function addFrame(){ await setFrames(state.frames + 1); sc.scrollLeft = sc.scrollWidth; render(); }   // and show the new frame
+async function addFrame(){ await setFrames(state.frames + 1); curFrame = state.frames - 1; sc.scrollLeft = sc.scrollWidth; render(); }   // and show the new frame, as the page being worked on
 function paint(){
   raf = 0;
   const dpr = window.devicePixelRatio || 1, z = view.z, w = W(), h = H();
@@ -1281,6 +1281,10 @@ function act(a){
   if (a.startsWith('fmt:')){ state.format = a.slice(4); if (!state.els.length) state.frames = 1; const tp = tplActive(); if (tp) return applyTpl(tp[0], tp[1]); commit(); layout(); refreshPanel(); return; }   // an empty canvas goes back to one slide in the chosen format
   if (a === 'f-' || a === 'f+') return setFrames(state.frames + (a === 'f+' ? 1 : -1));
   if (a.startsWith('tpl:')) return template(a.slice(4));
+  if (/^(des|col):/.test(a) && a !== 'des:none' && !act.placing && pageBlank(curFrame) && state.els.some(e => !isSlot(e) && e.d !== 1 && !frameEls(curFrame).includes(e))){
+    const k = a.slice(4);                                                     // an empty page is selected and other pages have work on them: the template goes on that page only
+    return appendTemplate(a.slice(0, 3), /^\d+$/.test(k) ? +k : k, curFrame);
+  }
   if (isPhone() && /^(des|col):/.test(a) && a !== 'des:none' && state.els.length && !act.placing){
     const kind = a.slice(0, 3), k = a.slice(4), id = /^\d+$/.test(k) ? +k : k;
     return ask('Unde pui șablonul?', 'Caruselul are deja cadre. Le păstrezi și pui șablonul după ele, sau schimbi tot caruselul?', 'Adaugă după cadrele existente', 'Schimbă tot caruselul')
@@ -1763,20 +1767,31 @@ function seqAdd(){
 /* A template that gets more frames: only the new frames receive cells, the frames already made are left as they are. */
 /* A template put after the frames already made (phone): those frames are not touched, the template's own frames are added at
    the end and the carousel becomes a per-frame plan (the existing frames are kept as they are). */
-function appendTemplate(kind, i){
+/* A template on one page: at = an empty page (it takes that page's place, pages after it move along), or none = after the last
+   page. The other pages are not touched. */
+const pageBlank = f => f != null && f < state.frames && frameEls(f).every(e => isSlot(e) || e.d === 1);   // nothing of the user's on it
+function appendTemplate(kind, i, at){
   const T = kind === 'col' ? COLLAGES[i] : DES(i); if (!T) return;
-  const n = Math.max(1, Math.ceil(kind === 'col' ? T.p : (T.len || T.p))), f0 = state.frames;
-  if (f0 + n > MAXF) return toast('Nu mai încap ' + pl(n, 'cadru', 'cadre') + ': caruselul are cel mult ' + MAXF + '.');
+  const n = Math.max(1, Math.ceil(kind === 'col' ? T.p : (T.len || T.p))), f0 = at ?? state.frames, take = at == null ? 0 : 1;
+  if (state.frames - take + n > MAXF) return toast('Nu mai încap ' + pl(n, 'cadru', 'cadre') + ': caruselul are cel mult ' + MAXF + '.');
+  if (take){                                                                    // the empty page goes; what comes after it moves along
+    const x0 = f0 * FW, x1 = x0 + FW, dx = (n - 1) * FW;
+    seqInit();
+    const st = seqStarts(); let j = st.length - 1; while (j > 0 && st[j] > f0) j--;
+    if (st[j] === f0 && LAY[state.seq[j]].s === 1) state.seq.splice(j, 1); else state.seq = Array(state.frames - 1).fill('keep');
+    state.els = state.els.filter(e => { const b = aabb(e), c = (b.x0 + b.x1) / 2; if (c >= x0 && c < x1) return false; if (c >= x1) e.x += dx; return true; });
+    state.frames -= 1;
+  }
   const els = kind === 'col'
     ? collageRects(T, n, T.g ?? state.gap ?? 30).map(r => Object.assign(newImg(null, r[0], r[1], r[2], r[3]), {radius:state.rad ?? 0}))
     : designEls(T, n, [], false, {});
   els.forEach(e => { e.x += f0 * FW; });
   if (kind === 'des' && T.bg && T.bg[0] && String(T.bg[0]).toLowerCase() !== String(state.bg.c1 || '').toLowerCase())   // the template's background colour, on its own frames only
     els.unshift({id:uid(), type:'shape', kind:'rect', x:f0 * FW, y:0, w:n * FW, h:H(), rot:0, opacity:1, fill:T.bg[0], nofill:false, stroke:'#111111', sw:0, radius:0, shadow:false, d:1});
-  seqInit(); for (let k = 0; k < n; k++) state.seq.push('keep');
+  seqInit(); const ss = seqStarts(), q = ss.findIndex(v => v >= f0); state.seq.splice(q < 0 ? state.seq.length : q, 0, ...Array(n).fill('keep'));
   state.frames += n; state.els.push(...els); sel = null; curFrame = f0;
   commit(); layout(); refreshPanel();
-  setTimeout(() => { sc.scrollLeft = sc.scrollWidth; render(); }, 0);
+  setTimeout(() => { sc.scrollLeft = Math.max(0, w2s(f0 * FW, 0)[0] + sc.scrollLeft - 40); render(); }, 0);
   toast('Șablonul e pe ' + (n > 1 ? 'cadrele ' + (f0 + 1) + '–' + (f0 + n) : 'cadrul ' + (f0 + 1)) + '. Apasă pe „+” ca să pui pozele.');
 }
 function appendTplFrames(tp, old){
