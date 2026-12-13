@@ -279,13 +279,13 @@ dialog h2{margin:0 0 12px;font-size:16px}
 'use strict';
 /* ---------- model ---------- */
 const FW = 1080, MAXF = 20, PAD = 44;
-const FORMATS = {'4:5':1350, '3:4':1440, '1:1':1080, '9:16':1920};
+const FORMATS = {'4:5':1350, '3:4':1440, '1:1':1080, '9:16':1920, '5:4':864, '4:3':810};
 const ALL_FONTS = ['Arial','Helvetica Neue','Segoe UI','Avenir Next','Calibri','Futura','Gill Sans','Verdana','Tahoma','Trebuchet MS','Bahnschrift','Georgia','Times New Roman','Cambria','Constantia','Palatino Linotype','Garamond','Didot','Baskerville','Courier New','Consolas','Impact','Comic Sans MS','Snell Roundhand','Segoe Script','Bradley Hand','Segoe Print','Ink Free','Marker Felt'];
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());   // inside the iPhone/Android app
 const ANDROID = NATIVE && !!(Capacitor.getPlatform && Capacitor.getPlatform() === 'android');
 const COARSE = matchMedia('(pointer:coarse)').matches;
-const APP_VERSION = 66;                                        // bumped by publish.sh
+const APP_VERSION = 67;                                        // bumped by publish.sh
 const UPDATE_URL = 'https://winkliii.github.io/carusel-app/';     // where the phone apps look for a newer version
 const NO_SELF_UPDATE = !!window.CARUSEL_NO_SELF_UPDATE;        // set by mobile/loader.html on iPhone: Apple does not allow apps that download their own code
 const DESKTOP = !!window.caruselDesktop;                         // inside the Mac/Windows app (desktop/preload.js)
@@ -1809,7 +1809,7 @@ function layThumb(L){
 }
 const DES = i => i === 'seq' ? seqDesign() : typeof i === 'number' ? DESIGNS[i] : UTPL.find(D => D.id === i);   // built-in templates go by position, the user's own by id
 function designEls(D, frames, imgs, trim, edited){        // the elements template D puts on a canvas of this many frames
-  const w = frames * FW, h = H(), out = [];
+  const w = frames * FW, h = H(), out = [], ts = Math.min(1, h / 1080);   // ts: template text is smaller on the low (landscape) pages
   let k = 0;
   const put = (it, t, key) => {
     const x0 = (t * D.p + it.x) * FW; if (x0 > w - FW * .15) return;
@@ -1820,8 +1820,10 @@ function designEls(D, frames, imgs, trim, edited){        // the elements templa
       e.y = (it.y + it.h / 2) * h - e.h / 2; out.push(e); return;
     }
     if (it.t != null){
-      const e = mkText(Object.assign({text:it.t.replace('{n}', String(t + 1).padStart(2, '0')), size:it.z, color:it.c || '#111111', bold:false}, DSTYLE[it.st]));
-      out.push(Object.assign(e, {x:x0 - e.w / 2, y:it.y * h - e.h / 2, rot:it.r || 0, d:1, dk:key})); return;
+      const e = mkText(Object.assign({text:it.t.replace('{n}', String(t + 1).padStart(2, '0')), size:it.z * ts, color:it.c || '#111111', bold:false}, DSTYLE[it.st]));
+      Object.assign(e, {x:x0 - e.w / 2, y:it.y * h - e.h / 2, rot:it.r || 0, d:1, dk:key});
+      if (ts < 1){ const b = aabb(e); e.y += Math.max(0, -b.y0) - Math.max(0, b.y1 - h); }   // and is pushed back inside the page
+      out.push(e); return;
     }
     const box = {x:x0, y:it.y * h, w:it.w === 'all' ? w : it.w * FW, h:it.h * h, rot:it.r || 0};
     if (it.s) out.push(Object.assign({id:uid(), type:'shape', kind:it.s, opacity:it.o == null ? 1 : it.o, fill:it.c, nofill:false, stroke:'#111111', sw:0, radius:it.rad || 0, shadow:false, d:1, dk:key}, box));
