@@ -286,7 +286,7 @@ const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());   // inside the iPhone/Android app
 const ANDROID = NATIVE && !!(Capacitor.getPlatform && Capacitor.getPlatform() === 'android');
 const COARSE = matchMedia('(pointer:coarse)').matches;
-const APP_VERSION = 68;                                        // bumped by publish.sh
+const APP_VERSION = 69;                                        // bumped by publish.sh
 const UPDATE_URL = 'https://winkliii.github.io/carusel-app/';     // where the phone apps look for a newer version
 const NO_SELF_UPDATE = !!window.CARUSEL_NO_SELF_UPDATE;        // set by mobile/loader.html on iPhone: Apple does not allow apps that download their own code
 const DESKTOP = !!window.caruselDesktop;                         // inside the Mac/Windows app (desktop/preload.js)
@@ -332,6 +332,485 @@ const getSel = () => state.els.find(e => e.id === sel) || null;
 
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); }
 
+/* ===== Language: Romanian (the original text of the app) and English =====
+   The Romanian text stays where it is in the code. In English every visible text goes through the dictionary below: tr() for
+   one string, trTree() for the page, and an observer for whatever the app draws later. Messages with numbers inside carry both
+   languages at the place that makes them: L(romanian, english). */
+const LANG = (() => { try{ const s = localStorage.getItem('cs_lang'); if (s === 'ro' || s === 'en') return s; }catch(e){} return /^ro\b/i.test(navigator.language || '') ? 'ro' : 'en'; })();
+document.documentElement.lang = LANG;
+const L = (ro, en) => LANG === 'ro' ? ro : en;
+const LOCALE = LANG === 'ro' ? 'ro-RO' : 'en-US';                          // number and date formats
+const pe = (n, one, many) => n + ' ' + (n === 1 ? one : many);          // English plural: 1 photo, 5 photos
+const EN = new Map(Object.entries({
+  "(cadrul 1)": "(frame 1)",
+  "1080 px lățime (Instagram)": "1080 px wide (Instagram)",
+  "2160 px lățime (2×)": "2160 px wide (2×)",
+  "; la avertisment: „Mai multe informații” → „Rulare oricum”.": "; at the warning: “More info” → “Run anyway”.",
+  "Adaugă element": "Add element",
+  "Adaugă pozele": "Add photos",
+  "Adaugă un text": "Add text",
+  "Alb-negru": "Black & white",
+  "Album alb": "White album",
+  "Album de nuntă": "Wedding album",
+  "Album foto": "Photo album",
+  "Alege cadrul, apoi aspectul lui. De exemplu: o poză întreagă pe primul, o grilă de 9 pe al doilea și o panoramă după ele.": "Pick a frame, then its layout. For example: one full photo on the first, a 9-grid on the second and a panorama after them.",
+  "Alege numărul de cadre, apoi un colaj. Pozele adăugate intră pe rând în celulele goale; apasă pe plusul unei celule goale ca să alegi pozele direct de acolo; poți selecta mai multe odată.": "Pick the number of frames, then a collage. Added photos fill the empty cells one by one; click the plus of an empty cell to pick photos straight into it; you can select several at once.",
+  "Alege numărul de cadre, apoi un colaj. Pozele adăugate intră pe rând în celulele goale; atinge pe plusul unei celule goale ca să alegi pozele direct de acolo; poți selecta mai multe odată.": "Pick the number of frames, then a collage. Added photos fill the empty cells one by one; tap the plus of an empty cell to pick photos straight into it; you can select several at once.",
+  "Alege pozele și o melodie din fișierele tale.": "Choose the photos and a song from your files.",
+  "Alege un șablon": "Choose a template",
+  "Anulează": "Undo",
+  "Trage poza ca să alegi ce se vede în chenar; rotița mouse-ului mărește. Dacă o tragi afară din chenar, o muți unde vrei, iar pusă peste altă celulă, intră în ea. După „Gata” (sau": "Drag the photo to choose what shows in the frame; the mouse wheel zooms. If you drag it out of the frame, you move it wherever you like, and dropped on another cell it goes into it. After “Done” (or",
+  "Trage poza ca să alegi ce se vede în chenar. Dacă o tragi afară din chenar, o muți unde vrei, iar pusă peste altă celulă, intră în ea. După „Gata” poți muta și redimensiona chenarul.": "Drag the photo to choose what shows in the frame. If you drag it out of the frame, you move it wherever you like, and dropped on another cell it goes into it. After “Done” you can move and resize the frame.",
+  ") poți muta și redimensiona chenarul.": ") you can move and resize the frame.",
+  "Păstrează ordinea de la un cadru la altul și pune fiecare poză în celula care i se potrivește ca formă, ca să se taie cât mai puțin din ea.": "Keeps the order from one frame to the next and puts each photo in the cell whose shape suits it, so as little as possible is cropped.",
+  "Aliniere": "Alignment",
+  "Alt aspect pe fiecare cadru": "A different layout on each frame",
+  "Aplicație": "App",
+  "Apus": "Sunset",
+  "Aranjare după forma pozelor": "Arrange by photo shape",
+  "Aranjează pânza cum îți place, apoi apasă butonul. Șablonul apare aici și îl refolosești cu alte poze.": "Arrange the canvas the way you like, then press the button. The template appears here and you can reuse it with other photos.",
+  "Arcade": "Arches",
+  "Arcade pe crem": "Arches on cream",
+  "Arcadă": "Arch",
+  "Aspect": "Layout",
+  "Atinge un element ca să-l selectezi, apoi trage-l; se lipește de marginile cadrelor și de celelalte elemente. Trage pe restul pânzei ca să derulezi, cu două degete faci zoom. Lucrul se salvează automat.": "Tap an element to select it, then drag it; it snaps to the frame edges and to other elements. Drag the rest of the canvas to scroll, use two fingers to zoom. Your work saves automatically.",
+  "Așa va arăta la glisare": "How it will look when swiping",
+  "Balon": "Balloon",
+  "Bandă continuă": "Continuous strip",
+  "Bandă de film": "Film strip",
+  "Blocuri de culoare": "Color blocks",
+  "Cadre (slide-uri)": "Frames (slides)",
+  "Cald": "Warm",
+  "Caligrafic": "Calligraphic",
+  "Calitate JPG": "JPG quality",
+  "Carusel": "Carousel",
+  "Pânza carusel": "Carousel canvas",
+  "Centru": "Center",
+  "Centru mare": "Big center",
+  "Cerc": "Circle",
+  "Cerc / oval": "Circle / oval",
+  "Cercuri": "Circles",
+  "Chenar": "Frame border",
+  "Citat": "Quote",
+  "Clip pe muzică": "Music clip",
+  "Clip pe muzică…": "Music clip…",
+  "Colaje simple (26)": "Simple collages (26)",
+  "Colțuri": "Corners",
+  "Compoziții gata făcute, cu fundal, rame și text de exemplu. Pune pozele tale în celule și schimbă textele.": "Ready-made compositions with background, frames and sample text. Put your photos in the cells and change the texts.",
+  "Contrast": "Contrast",
+  "Contur": "Outline",
+  "Culoare": "Color",
+  "Culoare chenar": "Border color",
+  "Culoare contur": "Outline color",
+  "Culoare fundal": "Background color",
+  "Culoare simplă": "Solid color",
+  "Cum faci un carusel": "How to make a carousel",
+  "Cursiv": "Italic",
+  "Căldură": "Warmth",
+  "Cărămizi": "Bricks",
+  "Decupaj": "Crop",
+  "Descarcă": "Download",
+  "Descarcă aplicația": "Get the app",
+  "Descarcă aplicația pentru calculator sau telefon": "Get the app for computer or phone",
+  "Descarcă cadrele": "Download the frames",
+  "Deschide din fișier…": "Open from file…",
+  "Din cadru:": "In frame:",
+  "Doar contur": "Outline only",
+  "Două alăturate": "Two side by side",
+  "Două benzi decalate": "Two offset strips",
+  "Două benzi suprapuse": "Two stacked strips",
+  "Două mici + lată": "Two small + wide",
+  "Două pe trei cadre": "Two across three frames",
+  "Două rânduri": "Two rows",
+  "Două suprapuse": "Two overlapping",
+  "Două, una sub alta": "Two, one under the other",
+  "Dramatic": "Dramatic",
+  "Dreapta": "Right",
+  "Dreptunghi": "Rectangle",
+  "Dublu-click = valoarea inițială": "Double-click = reset",
+  "Duplică": "Duplicate",
+  "Durata": "Duration",
+  "Editează": "Edit",
+  "Elemente": "Elements",
+  "Erou + trei mici": "Hero + three small",
+  "Estompare": "Fade",
+  "Estompat": "Faded",
+  "Etichetă": "Label",
+  "Explozie": "Burst",
+  "Exportă": "Export",
+  "Exportă ca fișier…": "Export as file…",
+  "Filtre": "Filters",
+  "Filtru": "Filter",
+  "Fir roșu": "Red thread",
+  "Fișier APK pentru telefon sau tabletă · 4 MB": "APK file for phone or tablet · 4 MB",
+  "Fișiere separate": "Separate files",
+  "Format fișier": "File format",
+  "Forme": "Shapes",
+  "Forme și stickere…": "Shapes and stickers…",
+  "Formă": "Shape",
+  "Formă și ramă": "Shape and frame",
+  "Fundal": "Background",
+  "Fără": "None",
+  "Fără poze (pentru text)": "No photos (for text)",
+  "Fără șablon (pânză goală)": "No template (empty canvas)",
+  "Galerie": "Gallery",
+  "Gata": "Done",
+  "Glisează elementele; se lipesc de marginile cadrelor și de celelalte elemente (ține": "Drag elements; they snap to the frame edges and to other elements (hold",
+  "ca să nu se lipească).": "to stop snapping).",
+  "+glisare mută imaginea în interiorul decupajului.": "+drag moves the image inside its crop.",
+  "la colț = redimensionare liberă.": "at a corner = free resize.",
+  "+scroll = zoom. Lucrul se salvează automat.": "+scroll = zoom. Your work saves automatically.",
+  "Grilă 4": "Grid 4",
+  "Grilă 4 · cu spațiu": "Grid 4 · spaced",
+  "Grilă 4 · lipite": "Grid 4 · tight",
+  "Grilă 6": "Grid 6",
+  "Grilă 6 · cu spațiu": "Grid 6 · spaced",
+  "Grilă 6 · lipite": "Grid 6 · tight",
+  "Grilă 9": "Grid 9",
+  "Grilă 9 · cu spațiu": "Grid 9 · spaced",
+  "Grilă 9 · lipite": "Grid 9 · tight",
+  "Inimă": "Heart",
+  "Imagine": "Image",
+  "Imagini": "Images",
+  "JPG (recomandat)": "JPG (recommended)",
+  "Jumătăți": "Halves",
+  "Jurnal": "Journal",
+  "Lată + două mici": "Wide + two small",
+  "Lentă": "Slow",
+  "Liniile punctate arată unde se taie cadrele caruselului.": "The dotted lines show where the carousel frames are cut.",
+  "Linie": "Line",
+  "Luminozitate": "Brightness",
+  "Mac cu procesor M1 sau mai nou · 93 MB": "Mac with an M1 chip or newer · 93 MB",
+  "Mac mai vechi, cu procesor Intel · 100 MB": "Older Mac with an Intel chip · 100 MB",
+  "Mai mult": "More",
+  "Mai multe cadre": "More frames",
+  "Mai puține cadre": "Fewer frames",
+  "Mare + două mici": "Big + two small",
+  "Margini": "Borders",
+  "Melodia": "Song",
+  "Micșorează": "Zoom out",
+  "Mărește": "Zoom in",
+  "Mărime": "Size",
+  "Mozaic": "Mosaic",
+  "Neclaritate": "Blur",
+  "Niciun proiect salvat încă. Dă-i un nume celui curent și apasă „Salvează-l pe cel curent”.": "No saved project yet. Give the current one a name and press “Save the current one”.",
+  "Normal": "Normal",
+  "Normală": "Normal",
+  "Nou": "New",
+  "Nu mai afișa": "Don't show again",
+  "Nu salva": "Don't save",
+  "Numerotat": "Numbered",
+  "Numele proiectului": "Project name",
+  "Numele șablonului": "Template name",
+  "Nuntă în roșu": "Wedding in red",
+  "O poză": "One photo",
+  "O poză pe cadru": "One photo per frame",
+  "Oglindește": "Mirror",
+  "Opacitate": "Opacity",
+  "Orizontal": "Horizontal",
+  "Panoramă": "Panorama",
+  "Panoramă cu titlu": "Panorama with title",
+  "Panoramă jos": "Panorama bottom",
+  "Panoramă pe 2 cadre": "Panorama over 2 frames",
+  "Panoramă pe 3 cadre": "Panorama over 3 frames",
+  "Panoramă sus": "Panorama top",
+  "Partajează": "Share",
+  "Patru coloane": "Four columns",
+  "Patru pe cadru": "Four per frame",
+  "Pe pânză:": "On canvas:",
+  "Peste margine": "Over the edge",
+  "Pipetă": "Eyedropper",
+  "Pipetă: ia culoarea din poză": "Eyedropper: pick a color from the photo",
+  "Potrivește": "Fit",
+  "Potrivește pe ecran": "Fit to screen",
+  "Poveste de nuntă": "Wedding story",
+  "Poza originală:": "Original photo:",
+  "Poze": "Photos",
+  "Pozele": "Photos",
+  "Poze plutitoare": "Floating photos",
+  "Pozele întregi, una lângă alta": "Whole photos, side by side",
+  "Poză": "Photo",
+  "Poză cu margine": "Photo with border",
+  "Previzualizare": "Preview",
+  "Previzualizarea clipului": "Clip preview",
+  "Prima imagine întinsă peste toate cadrele": "The first image stretched across all frames",
+  "Proiect": "Project",
+  "Proiect nou": "New project",
+  "Proiecte": "Projects",
+  "Proiecte salvate": "Saved projects",
+  "Proiecte…": "Projects…",
+  "Punte peste tăietură": "Bridge over the cut",
+  "Părerea ta": "Your feedback",
+  "Ramă": "Frame",
+  "Rapidă": "Fast",
+  "Rece": "Cool",
+  "Refă": "Redo",
+  "Renunță": "Cancel",
+  "Revistă": "Magazine",
+  "Revistă de nuntă": "Wedding magazine",
+  "Rezoluție": "Resolution",
+  "Rolă de film": "Film roll",
+  "Romb": "Diamond",
+  "Rotire": "Rotation",
+  "Salvează": "Save",
+  "Salvează ca video": "Save as video",
+  "Salvează ca șablon": "Save as template",
+  "Salvează pozele": "Save the photos",
+  "Salvează video": "Save video",
+  "Salvează șablonul": "Save template",
+  "Salvează și continuă": "Save and continue",
+  "Salvează-l pe cel curent": "Save the current one",
+  "Salvezi proiectul curent?": "Save the current project?",
+  "Saturație": "Saturation",
+  "Sau apasă direct „Poze” jos și așază-le cum vrei.": "Or just tap “Photos” below and arrange them any way you like.",
+  "Schimbă": "Swap",
+  "Schimbă poza": "Change photo",
+  "Scoate": "Remove",
+  "Scrie": "Type",
+  "Setări": "Settings",
+  "Spațiat": "Spaced",
+  "Spațiu": "Spacing",
+  "Spațiu litere": "Letter spacing",
+  "Spațiu rânduri": "Line spacing",
+  "Spațiu între poze": "Spacing between photos",
+  "Spune-ne părerea ta despre aplicație": "Tell us what you think about the app",
+  "Stea": "Star",
+  "Stickere": "Stickers",
+  "Strat": "Layer",
+  "Stânga": "Left",
+  "Subtitlu": "Subtitle",
+  "Săgeată": "Arrow",
+  "Text": "Text",
+  "Text uriaș": "Huge text",
+  "Text, forme și stickere": "Text, shapes and stickers",
+  "Textul apare în mijlocul ecranului; atinge-l ca să-i schimbi cuvintele, fontul și culoarea.": "The text appears in the middle of the screen; tap it to change its words, font and color.",
+  "Textul apare în mijlocul ecranului; dă click pe el ca să-i schimbi cuvintele, fontul și culoarea.": "The text appears in the middle of the screen; click it to change its words, font and color.",
+  "Textul tău": "Your text",
+  "Tip": "Type",
+  "Titlu": "Title",
+  "Trage imagini aici sau apasă „＋ Imagini”.": "Drag images here or press “＋ Images”.",
+  "Trei coloane": "Three columns",
+  "Trepte": "Steps",
+  "Trimite feedback…": "Send feedback…",
+  "Triunghi": "Triangle",
+  "Umbră": "Shadow",
+  "Umple cadrul": "Fill the frame",
+  "Umple tot": "Fill all",
+  "Un singur fișier ZIP": "A single ZIP file",
+  "Unelte": "Tools",
+  "Versiunea": "Version",
+  "Vertical": "Vertical",
+  "Vezi": "View",
+  "Video cu derulare automată": "Auto-scrolling video",
+  "Viteză": "Speed",
+  "Viu": "Vivid",
+  "Windows 10 și 11, 64 de biți · arhivă ZIP, 110 MB": "Windows 10 and 11, 64-bit · ZIP archive, 110 MB",
+  "Zid pe trei rânduri": "Wall in three rows",
+  "deschide fișierul și permite instalarea din această sursă.": "open the file and allow installing from this source.",
+  "dezarhivează, pornește": "unzip, start",
+  "la prima deschidere, Configurări sistem → Intimitate și securitate → „Deschide oricum”.": "on first launch, System Settings → Privacy & Security → “Open Anyway”.",
+  "nu există fișier de descărcat; folosește această pagină în Safari.": "there is no file to download; use this page in Safari.",
+  "Îl găsești apoi la „Proiecte” și îl poți redeschide oricând.": "You'll then find it under “Projects” and can reopen it any time.",
+  "Împachetare": "Packing",
+  "În față": "Bring to front",
+  "În spate": "Send to back",
+  "Înainte / După": "Before / After",
+  "Înaltă și late": "Tall and wide",
+  "Încadrare": "Fit",
+  "Începe de la": "Start at",
+  "Închide": "Close",
+  "Îngroșat": "Bold",
+  "Șabloane": "Templates",
+  "Șabloane moderne (27)": "Modern templates (27)",
+  "Șabloane și cadre": "Templates and frames",
+  "Șabloanele mele": "My templates",
+  "Șah": "Chess",
+  "Șterge": "Delete",
+  "▴ Mai puține șabloane": "▴ Fewer templates",
+  "▾ Mai multe șabloane (21)": "▾ More templates (21)",
+  "⇄ Schimbă cu altă poză": "⇄ Swap with another photo",
+  "⇄Schimbă": "⇄Swap",
+  "⛶ Reîncadrează poza": "⛶ Reframe the photo",
+  "⤓ Descarcă aplicația…": "⤓ Get the app…",
+  "＋ Salvează aranjarea ca șablon": "＋ Save the arrangement as a template",
+  "＋ Imagini": "＋ Images",
+  "▶ Vezi": "▶ View",
+  "Salvează în galerie": "Save to gallery",
+  "Salvează / Partajează": "Save / Share",
+  "Salvarea automată nu merge (poate spațiul e plin). Salvează proiectul ca fișier.": "Autosave isn’t working (the storage may be full). Save the project as a file.",
+  "Proiectul salvat nu a putut fi deschis. Am păstrat o copie de siguranță în „Proiecte”.": "The saved project could not be opened. I kept a backup copy in “Projects”.",
+  "Nu am putut citi lucrul salvat pe acest dispozitiv.": "Could not read the work saved on this device.",
+  "Copie de siguranță": "Backup copy",
+  "Poza nu a putut fi citită": "The photo could not be read",
+  "Pozele au fost așezate în celulele care li se potrivesc.": "The photos were placed in the cells that suit them.",
+  "Unde pui pozele?": "Where do the photos go?",
+  "Unde pui poza?": "Where does the photo go?",
+  "Pe o pagină nouă": "On a new page",
+  "Pe aceeași pagină": "On the same page",
+  "Prea multe poze pentru șablon": "Too many photos for the template",
+  "Apasă pe locul din pânză a cărui culoare o vrei. Esc anulează.": "Tap the spot on the canvas whose color you want. Esc cancels.",
+  "Pipeta a fost anulată.": "Eyedropper cancelled.",
+  "Schimbul a fost anulat.": "Swap cancelled.",
+  "Schimbă cu altă poză": "Swap with another photo",
+  "Caruselul are un singur cadru.": "The carousel has only one frame.",
+  "Caruselul are o singură pagină.": "The carousel has only one page.",
+  "Pagina se șterge cu tot ce e pe ea. „↶” o aduce înapoi.": "The page is deleted with everything on it. “↶” brings it back.",
+  "Șterge pagina": "Delete page",
+  "+ Adaugă poze": "+ Add photos",
+  "＋  Adaugă poze": "＋  Add photos",
+  "Apasă pe poza cu care o schimbi": "Tap the photo to swap with",
+  "Trage poza · scoasă din chenar, o muți": "Drag the photo · outside the frame, you move it",
+  "Trage poza · scoasă din chenar, o muți · Enter = gata": "Drag the photo · outside the frame, you move it · Enter = done",
+  "Adaugă un cadru": "Add a frame",
+  "Trage ca să muți pagina": "Drag to move the page",
+  "Acum apasă pe „+” dintr-o celulă ca să pui pozele.": "Now tap the “+” in a cell to place the photos.",
+  "Unde pui șablonul?": "Where does the template go?",
+  "Caruselul are deja cadre. Le păstrezi și pui șablonul după ele, sau schimbi tot caruselul?": "The carousel already has frames. Keep them and put the template after them, or replace the whole carousel?",
+  "Adaugă după cadrele existente": "Add after the existing frames",
+  "Schimbă tot caruselul": "Replace the whole carousel",
+  "Pozele au fost reașezate după forma celulelor.": "The photos were rearranged to fit the cells’ shapes.",
+  "Pozele sunt deja în celulele care li se potrivesc cel mai bine.": "The photos are already in the cells that suit them best.",
+  "Apasă acum pe poza (sau celula) cu care vrei să o schimbi.": "Now tap the photo (or cell) you want to swap it with.",
+  "Adaugă mai întâi câteva imagini": "Add a few images first",
+  "Prea multe poze pentru acest șablon": "Too many photos for this template",
+  "Nu sunt destule poze pentru șablon": "Not enough photos for the template",
+  "Lasă locurile goale": "Leave the spots empty",
+  "Nu încap toate pozele": "Not all the photos fit",
+  "Pe cadrele scoase sunt poze": "There are photos on the removed frames",
+  "Prea multe poze pentru clip": "Too many photos for the clip",
+  "Șabloanele tale nu au putut fi citite": "Your templates could not be read",
+  "Pânza e goală. Așază întâi poze, forme sau text, apoi salvează aranjarea.": "The canvas is empty. First place photos, shapes or text, then save the arrangement.",
+  "Nu am putut salva șablonul.": "Could not save the template.",
+  "Șablon salvat. Îl găsești la „Șabloanele mele”.": "Template saved. You’ll find it under “My templates”.",
+  "Ștergi șablonul?": "Delete the template?",
+  "Șablonul nu a putut fi șters": "The template could not be deleted",
+  "Șabloane moderne": "Modern templates",
+  "Formă și margini": "Shape and borders",
+  "Toate setările": "All settings",
+  "Pune poză": "Add photo",
+  "Mai multe șabloane": "More templates",
+  "Poziție": "Position",
+  "Întunecă ↔ luminează": "Darken ↔ lighten",
+  "Șterge celula": "Delete cell",
+  "Șterge șablonul": "Delete template",
+  "Deschide secțiunea": "Open section",
+  "Strânge secțiunea (⌥/Alt + click: doar pe aceasta o lași deschisă)": "Collapse the section (⌥/Alt + click: leave only this one open)",
+  "Strânge secțiunea": "Collapse the section",
+  "Arată/ascunde setările": "Show/hide settings",
+  "Ce faci cu elementul ales": "What to do with the selected element",
+  "Nu s-a putut salva direct în galerie. Se deschide partajarea.": "Could not save directly to the gallery. Opening sharing.",
+  "Acest dispozitiv nu poate înregistra video": "This device can’t record video",
+  "Pentru video ai nevoie de cel puțin 2 cadre": "For a video you need at least 2 frames",
+  "Video salvat": "Video saved",
+  "Video salvat ca WebM. Pentru MP4 (cerut de Instagram) exportă din Safari sau din aplicația de iPhone.": "Video saved as WebM. For MP4 (required by Instagram) export from Safari or from the iPhone app.",
+  "Clipul a fost oprit: aplicația a trecut în fundal. Încearcă din nou.": "The clip was stopped: the app went to the background. Try again.",
+  "Clipul e gata.": "The clip is ready.",
+  "glisează stânga–dreapta": "swipe left–right",
+  "Fișierul nu este un proiect Carusel CNF valid": "The file is not a valid Carusel CNF project",
+  "scrierea a fost întreruptă": "writing was interrupted",
+  "Proiectul nu a fost găsit": "Project not found",
+  "Proiectul nu a putut fi deschis": "The project could not be opened",
+  "Proiectul curent nu a putut fi salvat": "The current project could not be saved",
+  "Continuă fără salvare": "Continue without saving",
+  "Nu am putut citi proiectele salvate. Închide aplicația și deschide-o din nou.": "Could not read the saved projects. Close the app and open it again.",
+  "Ștergi definitiv acest proiect salvat?": "Permanently delete this saved project?",
+  "Proiectul nu a putut fi șters": "The project could not be deleted",
+  "■ Oprește": "■ Stop",
+  "Melodie încărcată": "Song loaded",
+  "Melodia nu a putut fi citită. Alege un fișier MP3, M4A sau WAV.": "The song could not be read. Choose an MP3, M4A or WAV file.",
+  "Alege un punct de pornire mai devreme.": "Choose an earlier starting point.",
+  "Se înregistrează. Ține ecranul pornit.": "Recording. Keep the screen on.",
+  "Melodia nu are un ritm clar: pozele se schimbă la intervale egale.": "The song has no clear beat: the photos change at equal intervals.",
+  "Apasă „＋” ca să adaugi imagini.": "Tap “＋” to add images.",
+  "Liniile punctate arată unde se taie cadrele.": "The dotted lines show where the frames are cut.",
+  "Salvează cadrele": "Save the frames",
+  "Caută actualizări": "Check for updates",
+  "⟳ Caută actualizări": "⟳ Check for updates",
+  "Se caută actualizări…": "Checking for updates…",
+  "Nu am putut verifica. Ai internet?": "Could not check. Are you online?",
+  "Se salvează": "Saving",
+  "✦ Aranjează automat pozele": "✦ Arrange the photos automatically",
+  "plugin lipsă": "plugin missing",
+  "⚠︎ Poza e mărită peste rezoluția ei și poate ieși neclară.": "⚠︎ The photo is enlarged beyond its resolution and may look blurry.",
+  ", la": ", at",
+  "; rotița mouse-ului mărește": "; the mouse wheel zooms",
+  "Trage poza ca să alegi ce se vede în chenar": "Drag the photo to choose what shows in the frame",
+  "✓ Gata cu reîncadrarea": "✓ Done reframing",
+  "Titlul tău": "Your title",
+  "Amintiri": "Memories",
+  "LOCAȚIE · DATĂ": "PLACE · DATE",
+  "ROLA {n}": "ROLL {n}",
+  "Titlu de capitol": "Chapter title",
+  "Câteva cuvinte despre moment": "A few words about the moment",
+  "REVISTA\nTA": "YOUR\nMAGAZINE",
+  "EDIȚIA 01": "ISSUE 01",
+  "împreună": "together",
+  "SALUT!": "HELLO!",
+  "ZIUA {n}": "DAY {n}",
+  "ÎNAINTE": "BEFORE",
+  "DUPĂ": "AFTER",
+  "„Scrie aici\nun gând.\"": "“Write a thought\nhere.\"",
+  "— semnătura": "— signature",
+  "GLISEAZĂ →": "SWIPE →",
+  "azi": "today",
+  "POVESTEA": "THE STORY",
+  "Scrie aici": "Write here",
+  "Și aici": "And here",
+  "Titlu · 2026": "Title · 2026",
+  "TEXTUL TĂU": "YOUR TEXT",
+  "Cadru gol · îl ștergi din panou": "Empty frame · delete it from the panel",
+  "Cadru gol · Backspace = șterge": "Empty frame · Backspace = delete",
+}));
+const EN_RX = [
+  [/^Șabloane moderne \((\d+)\)$/, "Modern templates ($1)"],
+  [/^Colaje simple \((\d+)\)$/, "Simple collages ($1)"],
+  [/^▾ Mai multe șabloane \((\d+)\)$/, "▾ More templates ($1)"],
+  [/^Poza originală: (.+)$/, "Original photo: $1"],
+  [/^Versiunea (\d+)$/, "Version $1"],
+  [/^Anulează \((.+)\)$/, "Undo ($1)"],
+  [/^Refă \((.+)\)$/, "Redo ($1)"],
+  [/^Șablonul meu( \d+)?$/, "My template$1"],
+  [/^(\d+) fișier\(e\) nu au putut fi citite$/, "$1 file(s) could not be read"],
+  [/^Se înregistrează (\d+)%…$/, "Recording $1%…"],
+  [/^Se generează (\d+)\/(\d+)…$/, "Generating $1/$2…"],
+  [/^Se salvează (.+)$/, "Saving $1"],
+  [/^🗑 Șterge pagina (\d+)$/, "🗑 Delete page $1"],
+  [/^Șterge cadrul (\d+) \(e gol\)$/, "Delete frame $1 (empty)"],
+  [/^Șabloanele mele \((\d+)\)$/, "My templates ($1)"],
+];
+function tr(s){
+  if (LANG === 'ro' || typeof s !== 'string') return s;
+  const m = s.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2];
+  if (!core) return s;
+  let r = EN.get(core);
+  if (r === undefined) for (const [rx, to] of EN_RX) if (rx.test(core)){ r = core.replace(rx, to); break; }
+  return r === undefined ? s : m[1] + r + m[3];
+}
+const TR_ATTRS = ['title', 'aria-label', 'placeholder', 'alt'];
+function trTree(root){
+  if (LANG === 'ro' || !root) return;
+  if (root.nodeType === 3){ const v = tr(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; return; }
+  if (root.nodeType !== 1 && root.nodeType !== 9) return;
+  const els = root.nodeType === 1 ? [root, ...root.querySelectorAll('*')] : [...root.querySelectorAll('*')];
+  for (const e of els) for (const a of TR_ATTRS){ const o = e.getAttribute(a); if (o){ const v = tr(o); if (v !== o) e.setAttribute(a, v); } }
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName) ? 2 : 1 });
+  for (let n; n = w.nextNode();){ const v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
+}
+async function setLang(l){                                                // the page restarts in the other language; the work is saved first
+  if (l === LANG || !['ro', 'en'].includes(l)) return;
+  try{ localStorage.setItem('cs_lang', l); }catch(e){}
+  try{ await saveLocal(); }catch(e){}
+  location.reload();
+}
+if (LANG !== 'ro'){
+  trTree(document.body); document.title = tr(document.title);
+  new MutationObserver(ms => { for (const m of ms){
+    if (m.type === 'attributes'){ const o = m.target.getAttribute(m.attributeName), v = o && tr(o); if (v && v !== o) m.target.setAttribute(m.attributeName, v); }
+    else if (m.type === 'characterData') trTree(m.target);
+    else m.addedNodes.forEach(trTree);
+  } }).observe(document.body, { childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:TR_ATTRS });
+}
+
 /* ---------- history & autosave ---------- */
 function commit(){
   const s = JSON.stringify(state);
@@ -375,7 +854,7 @@ async function loadLocal(){
     if (missing){                                   // the autosave is about to overwrite the record: keep the complete one first
       proj = {id:null, name:''};
       await keepRecovery(rec);
-      toast(pl(missing, 'poză nu a putut fi citită', 'poze nu au putut fi citite') + '. Am păstrat o copie de siguranță în „Proiecte”.');
+      toast(L(pl(missing, 'poză nu a putut fi citită', 'poze nu au putut fi citite') + '. Am păstrat o copie de siguranță în „Proiecte”.', pe(missing, 'photo could not be read', 'photos could not be read') + '. I kept a backup copy in “Projects”.'));
     }
     return true;
   }catch(e){
@@ -421,7 +900,7 @@ async function addFiles(files, at){
   if (list.length > 1) list.sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, {numeric:true}));   // in shooting order, as the files are numbered
   const ids = []; let bad = 0, last = null;
   for (const f of list){ try{ ids.push(await addBlob(f)); }catch(e){ bad++; } }
-  if (bad) toast(bad + ' fișier(e) nu au putut fi citite (format neacceptat de browser)');
+  if (bad) toast(L(bad + ' fișier(e) nu au putut fi citite (format neacceptat de browser)', bad + ' file(s) could not be read (format not supported by the browser)'));
   if (!ids.length) return;
   const added = new Set(ids), auto = () => { if (added.size > 1 && tplActive() && autoArrange(added)) toast('Pozele au fost așezate în celulele care li se potrivesc.'); };
   const into = cell => { Object.assign(cell, {img:ids.shift(), cx:.5, cy:.5, cz:1}); last = cell; };
@@ -444,24 +923,24 @@ async function addFiles(files, at){
     const room = photoCount() + cnt(need), grow = need > state.frames;
     const fits = photoCount();                                                    // what the template holds as it is
     const r = at && !target                                                      // dropped on the page: a new page only if asked for, else the photo stays where it was dropped
-      ? await ask(extra > 1 ? 'Unde pui pozele?' : 'Unde pui poza?', `Nu mai e niciun loc gol pentru ${pl(extra, 'poză', 'poze')}. O pui pe aceeași pagină cu celelalte, unde ai lăsat-o, sau pe o pagină nouă?`,
-          grow ? (need - state.frames > 1 ? `Pe ${need - state.frames} pagini noi` : 'Pe o pagină nouă') : null, 'Pe aceeași pagină').then(q => q === 'b' ? (loose(), 'b') : q)
-      : await ask('Prea multe poze pentru șablon', `Șablonul are loc pentru ${pl(fits, 'poză', 'poze')} pe ${pl(state.frames, 'cadru', 'cadre')}, iar tu ai ${total}. Vrei să reduci numărul de poze?` + (grow ? (room < total ? ` Chiar și pe ${need} cadre încap doar ${room}.` : '') : ' Șablonul nu se mai poate extinde.'),
-      grow ? `Nu, extinde la ${need} cadre` : null, free ? `Da, păstrează doar primele ${fits}` : `Da, nu mai adăuga ${pl(extra, 'poză', 'poze')}`);
+      ? await ask(extra > 1 ? 'Unde pui pozele?' : 'Unde pui poza?', L(`Nu mai e niciun loc gol pentru ${pl(extra, 'poză', 'poze')}. O pui pe aceeași pagină cu celelalte, unde ai lăsat-o, sau pe o pagină nouă?`, `There is no empty spot left for ${pe(extra, 'photo', 'photos')}. Put ${extra > 1 ? 'them' : 'it'} on the same page as the others, where you left ${extra > 1 ? 'them' : 'it'}, or on a new page?`),
+          grow ? (need - state.frames > 1 ? L(`Pe ${need - state.frames} pagini noi`, `On ${need - state.frames} new pages`) : 'Pe o pagină nouă') : null, 'Pe aceeași pagină').then(q => q === 'b' ? (loose(), 'b') : q)
+      : await ask('Prea multe poze pentru șablon', L(`Șablonul are loc pentru ${pl(fits, 'poză', 'poze')} pe ${pl(state.frames, 'cadru', 'cadre')}, iar tu ai ${total}. Vrei să reduci numărul de poze?` + (grow ? (room < total ? ` Chiar și pe ${need} cadre încap doar ${room}.` : '') : ' Șablonul nu se mai poate extinde.'), `The template has room for ${pe(fits, 'photo', 'photos')} on ${pe(state.frames, 'frame', 'frames')}, and you have ${total}. Do you want to reduce the number of photos?` + (grow ? (room < total ? ` Even on ${need} frames only ${room} fit.` : '') : ' The template can’t be extended any further.')),
+      grow ? L(`Nu, extinde la ${need} cadre`, `No, extend to ${need} frames`) : null, free ? L(`Da, păstrează doar primele ${fits}`, `Yes, keep only the first ${fits}`) : L(`Da, nu mai adăuga ${pl(extra, 'poză', 'poze')}`, `Yes, don’t add ${pe(extra, 'photo', 'photos')}`));
     if (r === 'a'){
       const old = state.frames; state.frames = need; appendTplFrames(tp, old);   // new frames after the existing ones; those are not touched
       const fresh = state.els.filter(e => isSlot(e) && e.x >= old * FW - 1).sort((a, b) => byPos(a.x + a.w / 2, a.y, b.x + b.w / 2, b.y));
       for (const c of fresh){ if (!ids.length) break; Object.assign(c, {img:ids.shift(), cx:.5, cy:.5, cz:1}); }
       state.els = state.els.filter(e => !(isSlot(e) && e.x >= old * FW - 1));  // the new frames keep no empty cell
       autoArrange(added); sel = null; commit(); layout(); refreshPanel();
-      if (room < total) toast(pl(total - room, 'poză nu a mai încăput', 'poze nu au mai încăput'));
+      if (room < total) toast(L(pl(total - room, 'poză nu a mai încăput', 'poze nu au mai încăput'), pe(total - room, 'photo no longer fit', 'photos no longer fit')));
       return;
     }
     return done();
   }
   done();
   const left = state.els.filter(isSlot).length;                                  // empty cells may be meant to stay empty: just say so
-  if (left && !target) setTimeout(() => toast(pl(left, 'loc a rămas gol', 'locuri au rămas goale') + '. Le umpli din „+”-ul lor sau le lași așa.'), 2700);
+  if (left && !target) setTimeout(() => toast(L(pl(left, 'loc a rămas gol', 'locuri au rămas goale') + '. Le umpli din „+”-ul lor sau le lași așa.', pe(left, 'spot is empty', 'spots are empty') + '. Fill them from their “+” or leave them as they are.')), 2700);
 }
 
 /* ---------- text ---------- */
@@ -581,7 +1060,7 @@ function moveFrames(G, gi, gj){
   }
   sel = null; cropId = null; curFrame = start[gi];
   commit(); refreshPanel(); render();
-  toast('Pagina ' + (G[gi][0] + 1) + ' a fost mutată pe locul ' + (start[gi] + 1) + '. „↶” o pune înapoi.');
+  toast(L('Pagina ' + (G[gi][0] + 1) + ' a fost mutată pe locul ' + (start[gi] + 1) + '. „↶” o pune înapoi.', 'Page ' + (G[gi][0] + 1) + ' was moved to position ' + (start[gi] + 1) + '. “↶” puts it back.'));
 }
 let swapFrom = null;                       // "Schimbă cu altă poză": the photo waiting for its partner
 function swapPick(e){
@@ -609,7 +1088,7 @@ const TEXT_STYLES = [
   {n:'Subtitlu', o:{size:72, bold:false}},
   {n:'Etichetă', o:{size:64, bold:true, color:'#ffffff', bg:true, bgc:'#111111'}},
   {n:'Contur', o:{size:150, bold:true, color:'#ffffff', ow:6, oc:'#111111'}},
-  {n:'Spațiat', o:{size:54, bold:false, ls:14, text:'TEXTUL TĂU'}},
+  {n:'Spațiat', o:{size:54, bold:false, ls:14, text:tr('TEXTUL TĂU')}},
   {n:'Caligrafic', o:{size:130, bold:false, italic:true, font:['Snell Roundhand','Segoe Script','Bradley Hand','Ink Free'].find(f => FONTS.includes(f)) || FONTS[0]}},
 ];
 const EMOJI = ['❤️','✨','⭐','🌸','🌿','☀️','🌙','☁️','🔥','💫','🎉','🎈','🎁','📍','📷','✈️','🏝️','🌊','🏔️','🌅','🍃','🌹','🌻','🦋','🐚','🍷','☕','🍰','💍','💐','👰','🤵','🥂','💌','🕊️','🎶','💬','👉','✅','❌','💯','🆕','🔝','➡️','⬇️','😍','😂','🥰'];
@@ -618,7 +1097,7 @@ function place(e){                        // put a new element in the middle of 
   state.els.push(e); sel = e.id; commit(); refreshPanel(); render();
 }
 function mkText(style){
-  const e = Object.assign({id:uid(), type:'text', text:'Textul tău', font:FONTS[0], size:110, color:'#111111', bold:true, italic:false, align:'center', lh:1.15, ls:0, ow:0, oc:'#111111', bg:false, bgc:'#111111', x:0, y:0, w:null, h:null, rot:0, opacity:1, shadow:false}, style || {});
+  const e = Object.assign({id:uid(), type:'text', text:tr('Textul tău'), font:FONTS[0], size:110, color:'#111111', bold:true, italic:false, align:'center', lh:1.15, ls:0, ow:0, oc:'#111111', bg:false, bgc:'#111111', x:0, y:0, w:null, h:null, rot:0, opacity:1, shadow:false}, style || {});
   measure(e); return e;
 }
 function addText(style){
@@ -876,7 +1355,7 @@ function deleteFrame(i, force){
   }
   else if (tp && (tp[0] === 'col' ? COLLAGES[tp[1]] : DES(tp[1])).p !== 1){ state.tpl = null; state.des = null; }   // a pattern over several frames no longer lines up
   curFrame = null; commit(); layout(); refreshPanel();
-  toast('Cadrul ' + (i + 1) + ' a fost șters. „↶” îl aduce înapoi.');
+  toast(L('Cadrul ' + (i + 1) + ' a fost șters. „↶” îl aduce înapoi.', 'Frame ' + (i + 1) + ' was deleted. “↶” brings it back.'));
 }
 function plusBtn(){                        // the round + after the last frame: [x, y, radius] on screen, or null when no more frames fit
   if (state.frames >= MAXF) return null;
@@ -892,7 +1371,7 @@ function pageNow(){
 async function deletePage(){
   if (state.frames <= 1) return toast('Caruselul are o singură pagină.');
   const i = pageNow();
-  if (!frameEmpty(i) && frameEls(i).length && await ask('Ștergi pagina ' + (i + 1) + '?', 'Pagina se șterge cu tot ce e pe ea. „↶” o aduce înapoi.', null, 'Șterge pagina') !== 'b') return;
+  if (!frameEmpty(i) && frameEls(i).length && await ask(L('Ștergi pagina ' + (i + 1) + '?', 'Delete page ' + (i + 1) + '?'), 'Pagina se șterge cu tot ce e pe ea. „↶” o aduce înapoi.', null, 'Șterge pagina') !== 'b') return;
   sel = null; cropId = null; deleteFrame(i, true);
 }
 /* Phone, empty carousel: a "+ Adaugă poze" button in the middle of each page, so the round + after the last page is not the only one */
@@ -934,7 +1413,7 @@ function paint(){
   }
   const ef = emptyFrameSel();
   if (ef != null && !drag){
-    const fx = Math.round(tx + ef * FW * z), fw = Math.round(FW * z), t = COARSE ? 'Cadru gol · îl ștergi din panou' : 'Cadru gol · Backspace = șterge';
+    const fx = Math.round(tx + ef * FW * z), fw = Math.round(FW * z), t = tr(COARSE ? 'Cadru gol · îl ștergi din panou' : 'Cadru gol · Backspace = șterge');
     ctx.setLineDash([7, 5]); ctx.strokeStyle = '#ff8552'; ctx.lineWidth = 2; ctx.strokeRect(fx + 2, ty + 2, fw - 4, h * z - 4); ctx.setLineDash([]);
     ctx.font = '600 11px -apple-system,"Segoe UI",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const bw = ctx.measureText(t).width + 14, bx = fx + fw / 2, by = ty + h * z / 2;
@@ -1029,7 +1508,7 @@ function relBox(e){
   const b = e.rot ? aabb(e) : {x0:e.x, y0:e.y}, f = clamp(Math.floor((b.x0 + 1) / FW), 0, state.frames - 1);
   return {f, x:(b.x0 - f * FW) / FW * 100, y:b.y0 / H() * 100, w:e.w / FW * 100, h:e.h / H() * 100};
 }
-const pct = v => (Math.round(v * 10) / 10).toLocaleString('ro-RO') + '%';
+const pct = v => (Math.round(v * 10) / 10).toLocaleString(LOCALE) + '%';
 const GUIDE = '#ff2bd6', CROPC = '#2f8fff';
 function aabb(e){                         // upright box around an element, whatever its rotation
   const a = e.rot * Math.PI / 180, co = Math.abs(Math.cos(a)), si = Math.abs(Math.sin(a));
@@ -1326,6 +1805,7 @@ function act(a){
   if (a === 'bgclear'){ state.bg = Object.assign({}, state.bg, {type:'solid', img:null}); commit(); refreshPanel(); render(); return; }
   if (a === 'update') return checkUpdate(true);
   if (a === 'feedback') return void window.open(FEEDBACK_URL, '_blank');
+  if (a.startsWith('lang:')) return void setLang(a.slice(5));
   if (a === 'save') return quickSave();
   if (a === 'lib') return showLib();
   if (a === 'new') return leave(newProject);
@@ -1482,17 +1962,17 @@ async function chooseTemplate(kind, i){
   const P = photoCount(), f = state.frames, cap = capacity(kind, i, f);
   if (P > cap){
     const need = framesFor(kind, i, P), room = capacity(kind, i, need), grow = need > f && room > cap;
-    const r = await ask('Prea multe poze pentru acest șablon', `Ai ${pl(P, 'poză', 'poze')}, iar șablonul are loc pentru ${cap} pe ${pl(f, 'cadru', 'cadre')}. Vrei să reduci numărul de poze?` + (grow && room < P ? ` Chiar și pe ${need} cadre încap doar ${room}.` : '') + (grow ? '' : ' Șablonul nu se poate extinde mai mult.'),
-      grow ? `Nu, extinde la ${need} cadre` : null, `Da, scoate ultimele ${P - cap}`);
+    const r = await ask('Prea multe poze pentru acest șablon', L(`Ai ${pl(P, 'poză', 'poze')}, iar șablonul are loc pentru ${cap} pe ${pl(f, 'cadru', 'cadre')}. Vrei să reduci numărul de poze?` + (grow && room < P ? ` Chiar și pe ${need} cadre încap doar ${room}.` : '') + (grow ? '' : ' Șablonul nu se poate extinde mai mult.'), `You have ${pe(P, 'photo', 'photos')}, and the template has room for ${cap} on ${pe(f, 'frame', 'frames')}. Do you want to reduce the number of photos?` + (grow && room < P ? ` Even on ${need} frames only ${room} fit.` : '') + (grow ? '' : ' The template can’t be extended any further.')),
+      grow ? L(`Nu, extinde la ${need} cadre`, `No, extend to ${need} frames`) : null, L(`Da, scoate ultimele ${P - cap}`, `Yes, remove the last ${P - cap}`));
     if (!r) return false;
     if (r === 'a') state.frames = need;
     const lost = P - (r === 'a' ? room : cap);
     applyTpl(kind, i, r === 'a');
-    if (lost > 0) toast(pl(lost, 'poză a fost scoasă', 'poze au fost scoase') + '. „Anulează” (↶) le aduce înapoi.');
+    if (lost > 0) toast(L(pl(lost, 'poză a fost scoasă', 'poze au fost scoase') + '. „Anulează” (↶) le aduce înapoi.', pe(lost, 'photo was removed', 'photos were removed') + '. “Undo” (↶) brings them back.'));
     return;
   }
   if (P > 0 && P < cap){
-    const r = await ask('Nu sunt destule poze pentru șablon', `Șablonul are ${pl(cap, 'loc', 'locuri')} pe ${pl(f, 'cadru', 'cadre')}, iar tu ai ${pl(P, 'poză', 'poze')}. Ca să fie complet, mai adaugă ${pl(cap - P, 'poză', 'poze')}.`, `Adaugă ${pl(cap - P, 'poză', 'poze')}`, `Restrânge la ${pl(P, 'poză', 'poze')}`, 'Lasă locurile goale');
+    const r = await ask('Nu sunt destule poze pentru șablon', L(`Șablonul are ${pl(cap, 'loc', 'locuri')} pe ${pl(f, 'cadru', 'cadre')}, iar tu ai ${pl(P, 'poză', 'poze')}. Ca să fie complet, mai adaugă ${pl(cap - P, 'poză', 'poze')}.`, `The template has ${pe(cap, 'spot', 'spots')} on ${pe(f, 'frame', 'frames')}, and you have ${pe(P, 'photo', 'photos')}. To complete it, add ${pe(cap - P, 'more photo', 'more photos')}.`), L(`Adaugă ${pl(cap - P, 'poză', 'poze')}`, `Add ${pe(cap - P, 'photo', 'photos')}`), L(`Restrânge la ${pl(P, 'poză', 'poze')}`, `Cut back to ${pe(P, 'photo', 'photos')}`), 'Lasă locurile goale');
     if (r === 'b'){ state.frames = framesFor(kind, i, P); return applyTpl(kind, i, true); }
     applyTpl(kind, i); if (r === 'a') $('fImg').click();
     return;
@@ -1506,13 +1986,13 @@ async function setFrames(n){
   if (n > state.frames){ const old = state.frames; state.frames = n; appendTplFrames(tp, old); commit(); layout(); refreshPanel(); return; }
   if (tp[1] === 'seq'){                                                       // fewer frames: the last ones go, the others stay as they are
     const end = n * FW, lost = state.els.filter(e => e.type === 'image' && e.img && (aabb(e).x0 + aabb(e).x1) / 2 >= end).length;
-    if (lost && await ask('Pe cadrele scoase sunt poze', `Pe ultimele ${pl(state.frames - n, 'cadru', 'cadre')} sunt ${pl(lost, 'poză', 'poze')}. Le scoți și pe ele?`, null, `Da, scoate ${pl(state.frames - n, 'cadrul', 'cadrele')}`) !== 'b') return;
+    if (lost && await ask('Pe cadrele scoase sunt poze', L(`Pe ultimele ${pl(state.frames - n, 'cadru', 'cadre')} sunt ${pl(lost, 'poză', 'poze')}. Le scoți și pe ele?`, `The last ${pe(state.frames - n, 'frame', 'frames')} hold ${pe(lost, 'photo', 'photos')}. Remove them too?`), null, L(`Da, scoate ${pl(state.frames - n, 'cadrul', 'cadrele')}`, `Yes, remove ${state.frames - n === 1 ? 'the frame' : 'the frames'}`)) !== 'b') return;
     state.els = state.els.filter(e => { const b = aabb(e); if ((b.x0 + b.x1) / 2 >= end) return false; if (b.x1 > end && !e.rot && e.type !== 'text') e.w = end - e.x; return true; });
     state.frames = n; seqTrim(); commit(); layout(); refreshPanel(); return;
   }
   const P = photoCount(), cap = capacity(tp[0], tp[1], n);
   if (P > cap){
-    const r = await ask('Nu încap toate pozele', `Pe ${pl(n, 'cadru', 'cadre')} șablonul are ${pl(cap, 'loc', 'locuri')}, iar tu ai ${pl(P, 'poză', 'poze')}.`, `Rămâi la ${state.frames} cadre`, `Scoate ${pl(P - cap, 'poză', 'poze')}`);
+    const r = await ask('Nu încap toate pozele', L(`Pe ${pl(n, 'cadru', 'cadre')} șablonul are ${pl(cap, 'loc', 'locuri')}, iar tu ai ${pl(P, 'poză', 'poze')}.`, `On ${pe(n, 'frame', 'frames')} the template has ${pe(cap, 'spot', 'spots')}, and you have ${pe(P, 'photo', 'photos')}.`), L(`Rămâi la ${state.frames} cadre`, `Stay at ${state.frames} frames`), L(`Scoate ${pl(P - cap, 'poză', 'poze')}`, `Remove ${pe(P - cap, 'photo', 'photos')}`));
     if (r !== 'b') return;
   }
   state.frames = n; applyTpl(tp[0], tp[1]);
@@ -1769,13 +2249,13 @@ function seqTrim(){                             // the plan follows the number o
 function seqLayout(k){
   seqInit();
   const j = seqEntry(), cur = state.seq[j]; if (cur === k) return commit();       // seqInit may just have switched the plan: keep history in step with what is on screen
-  if (state.frames - LAY[cur].s + LAY[k].s > MAXF){ commit(); return toast('Nu mai încap cadre: caruselul are cel mult ' + MAXF + '.'); }
+  if (state.frames - LAY[cur].s + LAY[k].s > MAXF){ commit(); return toast(L('Nu mai încap cadre: caruselul are cel mult ' + MAXF + '.', 'No more frames fit: the carousel has at most ' + MAXF + '.')); }
   const left = seqLocal(j, k); seqSel = j;
   commit(); layout(); refreshPanel();
-  if (left) toast(pl(left, 'poză nu a încăput', 'poze nu au încăput') + ' în noul aspect. Au rămas libere pe cadru: trage-le într-o celulă sau șterge-le.');
+  if (left) toast(L(pl(left, 'poză nu a încăput', 'poze nu au încăput') + ' în noul aspect. Au rămas libere pe cadru: trage-le într-o celulă sau șterge-le.', pe(left, 'photo did not fit', 'photos did not fit') + ' in the new layout. They are left free on the frame: drag them into a cell or delete them.'));
 }
 function seqAdd(){
-  if (state.frames >= MAXF) return toast('Caruselul are cel mult ' + MAXF + ' cadre.');
+  if (state.frames >= MAXF) return toast(L('Caruselul are cel mult ' + MAXF + ' cadre.', 'The carousel has at most ' + MAXF + ' frames.'));
   seqInit(); const old = state.frames; state.frames++; appendTplFrames(['des', 'seq'], old); seqSel = state.seq.length - 1;
   commit(); layout(); refreshPanel();
   setTimeout(() => { sc.scrollLeft = sc.scrollWidth; render(); }, 0);
@@ -1789,7 +2269,7 @@ const pageBlank = f => f != null && f < state.frames && frameEls(f).every(e => i
 function appendTemplate(kind, i, at){
   const T = kind === 'col' ? COLLAGES[i] : DES(i); if (!T) return;
   const n = Math.max(1, Math.ceil(kind === 'col' ? T.p : (T.len || T.p))), f0 = at ?? state.frames, take = at == null ? 0 : 1;
-  if (state.frames - take + n > MAXF) return toast('Nu mai încap ' + pl(n, 'cadru', 'cadre') + ': caruselul are cel mult ' + MAXF + '.');
+  if (state.frames - take + n > MAXF) return toast(L('Nu mai încap ' + pl(n, 'cadru', 'cadre') + ': caruselul are cel mult ' + MAXF + '.', pe(n, 'frame', 'frames') + ' won’t fit: the carousel has at most ' + MAXF + '.'));
   if (take){                                                                    // the empty page goes; what comes after it moves along
     const x0 = f0 * FW, x1 = x0 + FW, dx = (n - 1) * FW;
     seqInit();
@@ -1808,7 +2288,7 @@ function appendTemplate(kind, i, at){
   state.frames += n; state.els.push(...els); sel = null; curFrame = f0;
   commit(); layout(); refreshPanel();
   setTimeout(() => { sc.scrollLeft = Math.max(0, w2s(f0 * FW, 0)[0] + sc.scrollLeft - 40); render(); }, 0);
-  toast('Șablonul e pe ' + (n > 1 ? 'cadrele ' + (f0 + 1) + '–' + (f0 + n) : 'cadrul ' + (f0 + 1)) + '. Apasă pe „+” ca să pui pozele.');
+  toast(L('Șablonul e pe ' + (n > 1 ? 'cadrele ' + (f0 + 1) + '–' + (f0 + n) : 'cadrul ' + (f0 + 1)) + '. Apasă pe „+” ca să pui pozele.', 'The template is on ' + (n > 1 ? 'frames ' + (f0 + 1) + '–' + (f0 + n) : 'frame ' + (f0 + 1)) + '. Tap “+” to place the photos.'));
 }
 function appendTplFrames(tp, old){
   const n = state.frames, oldW = old * FW; let add = [];
@@ -1835,7 +2315,7 @@ function designEls(D, frames, imgs, trim, edited){        // the elements templa
       e.y = (it.y + it.h / 2) * h - e.h / 2; out.push(e); return;
     }
     if (it.t != null){
-      const e = mkText(Object.assign({text:it.t.replace('{n}', String(t + 1).padStart(2, '0')), size:it.z * ts, color:it.c || '#111111', bold:false}, DSTYLE[it.st]));
+      const e = mkText(Object.assign({text:tr(it.t).replace('{n}', String(t + 1).padStart(2, '0')), size:it.z * ts, color:it.c || '#111111', bold:false}, DSTYLE[it.st]));
       Object.assign(e, {x:x0 - e.w / 2, y:it.y * h - e.h / 2, rot:it.r || 0, d:1, dk:key});
       if (ts < 1){ const b = aabb(e); e.y += Math.max(0, -b.y0) - Math.max(0, b.y1 - h); }   // and is pushed back inside the page
       out.push(e); return;
@@ -1876,7 +2356,7 @@ function utplAsk(){
   if (!state.els.length) return toast('Pânza e goală. Așază întâi poze, forme sau text, apoi salvează aranjarea.');
   let n = UTPL.length + 1; while (UTPL.some(D => D.n === 'Șablonul meu ' + n)) n++;
   const cells = state.els.filter(e => e.type === 'image').length;
-  $('tplInfo').textContent = `Se salvează aranjarea de pe ${pl(state.frames, 'cadru', 'cadre')}: ${pl(cells, 'loc de poză', 'locuri de poză')}, plus textele, formele și fundalul. Pozele tale nu se salvează în șablon.`;
+  $('tplInfo').textContent = L(`Se salvează aranjarea de pe ${pl(state.frames, 'cadru', 'cadre')}: ${pl(cells, 'loc de poză', 'locuri de poză')}, plus textele, formele și fundalul. Pozele tale nu se salvează în șablon.`, `Saving the arrangement from ${pe(state.frames, 'frame', 'frames')}: ${pe(cells, 'photo spot', 'photo spots')}, plus the texts, shapes and background. Your photos are not saved in the template.`);
   $('tplName').value = 'Șablonul meu ' + n; $('dlgTpl').showModal(); $('tplName').select();
 }
 async function utplSave(){
@@ -1941,7 +2421,7 @@ const MSHEETS = {
   tpl:{t:'Șabloane și cadre', s:['Format', 'Cadre', 'Șabloane moderne', 'Șabloanele mele']},
   text:{t:'Adaugă un text', s:['Text']},
   bg:{t:'Fundal', s:['Fundal']},
-  proj:{t:'Proiect', s:['Proiect', 'Părerea ta', 'Aplicație']},
+  proj:{t:'Proiect', s:['Proiect', 'Limbă / Language', 'Părerea ta', 'Aplicație']},
   filter:{t:'Filtre', s:['Filtru'], el:true},
   frame:{t:'Formă și margini', s:['Formă și ramă', 'Aspect', 'Formă'], el:true},
   all:{t:'Toate setările', s:null, el:true},
@@ -2048,6 +2528,7 @@ function refreshPanel(){
       ${(b.mode || 'span') === 'span' ? rng('Poziție', 'fx', 0, 1, 0.01, b.fx == null ? .5 : b.fx, 'bg') : ''}${rng('Întunecă ↔ luminează', 'dim', -80, 80, 1, b.dim || 0, 'bg')}` : ''}
     <h3>Proiect${proj.name ? ' · ' + esc(proj.name) : ''}</h3><div class="grid2"><button class="btn" data-act="save">Salvează</button><button class="btn" data-act="lib">Proiecte…</button></div>
     <div class="row"><button class="btn danger" style="flex:1" data-act="new">Proiect nou</button></div>
+    <h3>Limbă / Language</h3><div class="grid2"><button class="btn ${LANG === 'ro' ? 'on' : ''}" data-act="lang:ro">Română</button><button class="btn ${LANG === 'en' ? 'on' : ''}" data-act="lang:en">English</button></div>
     ${FEEDBACK_URL ? '<h3>Părerea ta</h3><div class="row"><button class="btn" style="flex:1" data-act="feedback">Trimite feedback…</button></div>' : ''}
     ${WEB ? '<h3>Aplicație</h3><div class="row"><button class="btn" style="flex:1" data-act="getapp">⤓ Descarcă aplicația…</button></div>' : ''}
     ${(NATIVE || DESKTOP) && !NO_SELF_UPDATE ? '<h3>Aplicație</h3><div class="row"><button class="btn" style="flex:1" data-act="update">⟳ Caută actualizări</button></div>' : ''}
@@ -2194,10 +2675,10 @@ async function androidGallery(items){     // saves into a "Carusel CNF" album th
 }
 async function saveOrShare(items, title){
   if (ANDROID){
-    try{ await androidGallery(items); toast('Salvat în galerie, în albumul „' + GALLERY_ALBUM + '”'); return; }           // 1) MediaStore plugin: shows up in the gallery at once
+    try{ await androidGallery(items); toast(L('Salvat în galerie, în albumul „' + GALLERY_ALBUM + '”', 'Saved to the gallery, in the album “' + GALLERY_ALBUM + '”')); return; }           // 1) MediaStore plugin: shows up in the gallery at once
     catch(e){
       console.warn('gallery plugin', e);
-      try{ await saveToGallery(items); toast('Salvat în galerie, în albumul „' + GALLERY_ALBUM + '”'); return; }          // 2) older app without the plugin: write into Pictures
+      try{ await saveToGallery(items); toast(L('Salvat în galerie, în albumul „' + GALLERY_ALBUM + '”', 'Saved to the gallery, in the album “' + GALLERY_ALBUM + '”')); return; }          // 2) older app without the plugin: write into Pictures
       catch(e2){ toast('Nu s-a putut salva direct în galerie. Se deschide partajarea.'); }                                  // 3) the share sheet
     }
   }
@@ -2225,8 +2706,8 @@ async function download(share){
     if (NATIVE){ $('dlgDl').close(); await (share === true ? nativeShare(items, 'Carusel') : saveOrShare(items, 'Carusel')); }
     else if (zip){ const files = []; for (const it of items) files.push({name:it.name, data:new Uint8Array(await it.blob.arrayBuffer())}); saveBlob(makeZip(files), 'carusel.zip'); }
     else for (const it of items){ saveBlob(it.blob, it.name); await new Promise(r => setTimeout(r, 250)); }
-    $('dlgDl').close(); if (!NATIVE) toast('Gata — ' + state.frames + ' cadre exportate');
-  }catch(e){ if (!/cancel/i.test(String(e && e.message))) toast('Eroare la export: ' + (e && e.message)); }
+    $('dlgDl').close(); if (!NATIVE) toast(L('Gata — ' + state.frames + ' cadre exportate', 'Done — ' + state.frames + ' frames exported'));
+  }catch(e){ if (!/cancel/i.test(String(e && e.message))) toast(L('Eroare la export: ', 'Export error: ') + (e && e.message)); }
   dropFullFx(); btn.disabled = false; btn.textContent = DL_LABEL;
 }
 /* Scrolling video: records the strip sliding past a one-frame window. MP4 where the browser can (Safari, iPhone app), WebM otherwise. */
@@ -2250,7 +2731,7 @@ async function exportVideo(){
     $('dlgDl').close();
     if (NATIVE) await saveOrShare([{name:'carusel.' + ext, blob}], 'Carusel video');
     else { saveBlob(blob, 'carusel.' + ext); toast(ext === 'mp4' ? 'Video salvat' : 'Video salvat ca WebM. Pentru MP4 (cerut de Instagram) exportă din Safari sau din aplicația de iPhone.'); }
-  }catch(e){ if (!/cancel/i.test(String(e && e.message))) toast('Eroare la export: ' + (e && e.message)); }
+  }catch(e){ if (!/cancel/i.test(String(e && e.message))) toast(L('Eroare la export: ', 'Export error: ') + (e && e.message)); }
   btn.disabled = false; btn.textContent = 'Salvează ca video';
 }
 /* ---------- music clip: beats and cuts ---------- */
@@ -2398,7 +2879,7 @@ async function saveProject(){
   const used = new Set([...state.els.map(e => e.img), state.bg.img].filter(Boolean)), imgs = {};
   for (const id of used) imgs[id] = await blob2url(images.get(id).blob);
   const blob = new Blob([JSON.stringify({app:'carusel-studio', v:1, state, images:imgs})], {type:'application/json'});
-  if (NATIVE) nativeShare([{name:'proiect-carusel.json', blob}], 'Proiect Carusel').catch(e => { if (!/cancel/i.test(String(e && e.message))) toast('Nu s-a putut salva fișierul: ' + (e && e.message)); });
+  if (NATIVE) nativeShare([{name:'proiect-carusel.json', blob}], 'Proiect Carusel').catch(e => { if (!/cancel/i.test(String(e && e.message))) toast(L('Nu s-a putut salva fișierul: ', 'Could not save the file: ') + (e && e.message)); });
   else saveBlob(blob, 'proiect-carusel.json');
 }
 $('fProj').addEventListener('change', async ev => {
@@ -2418,7 +2899,7 @@ const idb = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); 
 const kv = async mode => (await db()).transaction('kv', mode).objectStore('kv');
 // a request can "succeed" and the write still be thrown away (full storage): only the end of the transaction counts
 const txDone = s => new Promise((res, rej) => { const t = s.transaction; t.oncomplete = () => res(); t.onerror = t.onabort = () => rej(t.error || new Error('scrierea a fost întreruptă')); });
-const defName = () => 'Proiect ' + new Date().toLocaleDateString('ro-RO');
+const defName = () => L('Proiect ', 'Project ') + new Date().toLocaleDateString(LOCALE);
 function makeThumb(){
   const h = 96, k = h / H(), c = document.createElement('canvas'); c.width = Math.min(480, Math.round(W() * k)); c.height = h;
   const x = c.getContext('2d'); x.scale(k, k); drawScene(x, false, k);
@@ -2444,7 +2925,7 @@ async function libRead(id){
   state = JSON.parse(rec.state); state.els = state.els.filter(e => e.type !== 'image' || !e.img || images.has(e.img));
   proj = {id:missing ? null : id, name:entry ? entry.name : ''};       // incomplete: saving must not overwrite the stored original
   sel = null; hist = []; hi = -1; commit(); fit(); refreshPanel();
-  if (missing) toast(pl(missing, 'poză nu a putut fi citită', 'poze nu au putut fi citite') + '. Proiectul salvat a rămas neatins.');
+  if (missing) toast(L(pl(missing, 'poză nu a putut fi citită', 'poze nu au putut fi citite') + '. Proiectul salvat a rămas neatins.', pe(missing, 'photo could not be read', 'photos could not be read') + '. The saved project was left untouched.'));
 }
 async function libDelete(id){
   const s = await kv('readwrite'); s.delete('lib:' + id); s.delete('libdata:' + id); await txDone(s);
@@ -2459,11 +2940,11 @@ function clearTemplate(){                             // "no template": keep the
 async function keepCurrent(){                         // never lose work silently; false = stay on the current project
   if (!state.els.length) return true;
   try{ await libSave(proj.name || defName()); return true; }
-  catch(e){ return await ask('Proiectul curent nu a putut fi salvat', 'Dacă mergi mai departe, ce ai pe ecran se pierde. (' + (e && e.message) + ')', null, 'Continuă fără salvare') === 'b'; }
+  catch(e){ return await ask('Proiectul curent nu a putut fi salvat', L('Dacă mergi mai departe, ce ai pe ecran se pierde. (', 'If you go on, what is on the screen is lost. (') + (e && e.message) + ')', null, 'Continuă fără salvare') === 'b'; }
 }
 async function quickSave(){
   if (!proj.id) return showLib();
-  try{ await libSave(proj.name); toast('Salvat: ' + proj.name); }catch(e){ toast('Nu s-a putut salva: ' + e.message); }
+  try{ await libSave(proj.name); toast(L('Salvat: ', 'Saved: ') + proj.name); }catch(e){ toast(L('Nu s-a putut salva: ', 'Could not save: ') + e.message); }
 }
 let afterLeave = null;
 function leave(then){                                 // ask what to do with the current project before replacing it
@@ -2474,24 +2955,24 @@ function leaveDone(){ $('dlgNew').close(); const f = afterLeave; afterLeave = nu
 $('newSkip').onclick = leaveDone;
 $('newSave').onclick = async () => {
   const n = $('newName').value.trim() || defName();
-  try{ await libSave(n); toast('Salvat: ' + n); }catch(e){ toast('Nu s-a putut salva: ' + e.message); return; }
+  try{ await libSave(n); toast(L('Salvat: ', 'Saved: ') + n); }catch(e){ toast(L('Nu s-a putut salva: ', 'Could not save: ') + e.message); return; }
   leaveDone();
 };
 async function renderLib(){
   let list;
   try{ list = await libList(); }catch(e){ console.warn('library', e); $('libList').innerHTML = '<div class="tip">Nu am putut citi proiectele salvate. Închide aplicația și deschide-o din nou.</div>'; return; }
-  $('libList').innerHTML = list.length ? list.map(p => `<div class="pitem ${p.id === proj.id ? 'on' : ''}" data-id="${p.id}"><img src="${p.thumb}" alt=""><div class="pmeta"><b>${esc(p.name)}</b><small>${new Date(p.date).toLocaleString('ro-RO', {dateStyle:'medium', timeStyle:'short'})} · ${p.frames} cadre · ${p.format}${p.id === proj.id ? ' · deschis acum' : ''}</small></div><button class="btn danger" data-del="${p.id}">Șterge</button></div>`).join('')
+  $('libList').innerHTML = list.length ? list.map(p => `<div class="pitem ${p.id === proj.id ? 'on' : ''}" data-id="${p.id}"><img src="${p.thumb}" alt=""><div class="pmeta"><b>${esc(p.name)}</b><small>${new Date(p.date).toLocaleString(LOCALE, {dateStyle:'medium', timeStyle:'short'})} · ${L(p.frames + ' cadre', pe(p.frames, 'frame', 'frames'))} · ${p.format}${p.id === proj.id ? L(' · deschis acum', ' · open now') : ''}</small></div><button class="btn danger" data-del="${p.id}">Șterge</button></div>`).join('')
     : '<div class="tip">Niciun proiect salvat încă. Dă-i un nume celui curent și apasă „Salvează-l pe cel curent”.</div>';
 }
 async function showLib(){ $('libName').value = proj.name || defName(); await renderLib(); if (!$('dlgLib').open) $('dlgLib').showModal(); }
 $('libSave').onclick = async () => {
   const n = $('libName').value.trim() || defName();
-  try{ await libSave(n); toast('Salvat: ' + n); }catch(e){ toast('Nu s-a putut salva: ' + e.message); }
+  try{ await libSave(n); toast(L('Salvat: ', 'Saved: ') + n); }catch(e){ toast(L('Nu s-a putut salva: ', 'Could not save: ') + e.message); }
   renderLib(); refreshPanel();
 };
 $('libList').addEventListener('click', async ev => {
   const del = ev.target.closest('[data-del]'), item = ev.target.closest('.pitem');
-  if (del){ if (confirm('Ștergi definitiv acest proiect salvat?')){ await libDelete(del.dataset.del).catch(() => toast('Proiectul nu a putut fi șters')); renderLib(); } return; }
+  if (del){ if (confirm(tr('Ștergi definitiv acest proiect salvat?'))){ await libDelete(del.dataset.del).catch(() => toast('Proiectul nu a putut fi șters')); renderLib(); } return; }
   if (!item) return;
   $('dlgLib').close();
   if (item.dataset.id !== proj.id) leave(() => libOpen(item.dataset.id));
@@ -2538,7 +3019,7 @@ async function clipPhotos(files){
   clip.ids = ids; clipSync();
   if (ids.length) clipDraw($('clipCv').getContext('2d'), 0, ids, [0], 1);
   if (bad) clipSay(bad + ' fișier(e) nu au putut fi citite');
-  else clipSay(pl(ids.length, 'poză aleasă', 'poze alese'));
+  else clipSay(L(pl(ids.length, 'poză aleasă', 'poze alese'), pe(ids.length, 'photo chosen', 'photos chosen')));
 }
 async function clipSong(file){
   if (!file) return;
@@ -2562,7 +3043,7 @@ async function clipGo(record){
   if (dur < CLIP_MIN_LEN) return clipSay('Alege un punct de pornire mai devreme.');
   const plan = clipPlan(clip.beats, n, start, dur);
   const ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume().catch(e => console.warn('audio', e));   // Safari allows sound only if it is opened in the tap itself
-  if (plan.used < n && await ask('Prea multe poze pentru clip', `În ${Math.round(dur)} s încap ${pl(plan.used, 'poză', 'poze')}, iar tu ai ales ${pl(n, 'poză', 'poze')}.`, null, `Folosește primele ${plan.used}`) !== 'b') return void ac.close();
+  if (plan.used < n && await ask('Prea multe poze pentru clip', L(`În ${Math.round(dur)} s încap ${pl(plan.used, 'poză', 'poze')}, iar tu ai ales ${pl(n, 'poză', 'poze')}.`, `In ${Math.round(dur)} s only ${pe(plan.used, 'photo', 'photos')} fit, and you picked ${pe(n, 'photo', 'photos')}.`), null, L(`Folosește primele ${plan.used}`, `Use the first ${plan.used}`)) !== 'b') return void ac.close();
   if (!$('dlgClip').open || clip.run) return void ac.close();
   clipSay(plan.steady ? (record ? 'Se înregistrează. Ține ecranul pornit.' : 'Previzualizare') : 'Melodia nu are un ritm clar: pozele se schimbă la intervale egale.');
   const run = clipRun({ac, canvas:$('clipCv'), ids:clip.ids.slice(0, plan.used), cuts:plan.cuts, song:clip.song, start, dur, record, say:clipSay,
@@ -2629,10 +3110,10 @@ async function checkUpdate(manual){
     if (manual) toast('Se caută actualizări…');
     const r = await fetch(UPDATE_URL + 'version.json?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) throw 0;
     const v = (await r.json()).v;
-    if (!(v > APP_VERSION)){ if (manual) toast('Ai deja ultima versiune (' + APP_VERSION + ').'); return; }
+    if (!(v > APP_VERSION)){ if (manual) toast(L('Ai deja ultima versiune (' + APP_VERSION + ').', 'You already have the latest version (' + APP_VERSION + ').')); return; }
     const html = await (await fetch(UPDATE_URL + 'index.html?t=' + Date.now(), {cache:'no-store'})).text();
     if (!html.includes('const APP_VERSION = ' + v + ';') || !html.trimEnd().endsWith('</html>')) throw 0;   // incomplete or mismatched download
-    toast('Se actualizează la versiunea ' + v + '…'); await saveLocal();
+    toast(L('Se actualizează la versiunea ' + v + '…', 'Updating to version ' + v + '…')); await saveLocal();
     if (DESKTOP){ await new Promise(r => setTimeout(r, 900)); await caruselDesktop.install(html); }
     else { localStorage.setItem('cs_html', html); localStorage.setItem('cs_v', String(v)); setTimeout(() => location.reload(), 900); }
   }catch(e){ if (manual) toast('Nu am putut verifica. Ai internet?'); }
