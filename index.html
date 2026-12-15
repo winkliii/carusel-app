@@ -103,17 +103,19 @@ dialog h2{margin:0 0 12px;font-size:16px}
 #pvInfo{text-align:center;color:var(--muted);margin-top:8px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:9px 14px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
 #toast.on{opacity:1}
-#mtabs,#mact,.shead,.steps,.plbl,#bDelPg{display:none}
+#mtabs,#mact,.shead,.steps,.plbl,.pic{display:none}
 @media (max-width:760px){
   /* phone layout: a tab bar at the bottom, the panel as a sheet that slides up with only what the tab is about */
   body.phone{--tabh:62px}
   body.phone main{padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom))}
   body.phone #bAdd,body.phone #bEl,body.phone #bPanel{display:none !important}
   body.phone header .plbl{display:inline}
-  body.phone header #bDelPg{display:inline-block}
-  body.phone header #bNew,body.phone header #bLib,body.phone header .btn.icon{flex-basis:33px;min-width:33px}   /* room for the bin */
-  @media (max-width:379px){ body.phone header .plbl{display:none} }   /* narrow phones: ▶ without „Vezi”, so the bar still fits with the bin */
-  body.phone header #bPrev,body.phone header #bDl{flex:0 0 auto;padding:8px 11px}
+  body.phone header .pic{display:inline-block;vertical-align:-3px}
+  body.phone header .dic{display:none}
+  body.phone header #bNew{display:none !important}   /* „Proiect nou” is in the sheet that „Proiecte” opens */
+  body.phone header .btn.icon{flex-basis:33px;min-width:33px}
+  @media (max-width:374px){ body.phone header .plbl{display:none} }   /* narrow phones: icons without words, so the bar still fits */
+  body.phone header #bLib,body.phone header #bPrev,body.phone header #bDl{flex:0 0 auto;padding:8px 11px}
   body.phone #mtabs,body.phone.selm #mact{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;height:calc(var(--tabh) + env(safe-area-inset-bottom));padding:0 4px env(safe-area-inset-bottom);background:var(--panel);border-top:1px solid var(--line)}
   body.phone.selm #mtabs{display:none}
   #mtabs button,#mact button{flex:1 1 0;min-width:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:none;border:0;color:var(--muted);font:inherit;font-size:11px;line-height:1.1;padding:6px 2px;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -160,21 +162,20 @@ dialog h2{margin:0 0 12px;font-size:16px}
 <header>
   <div class="brand">Carusel <span>CNF</span></div>
   <button class="btn" id="bNew" title="Proiect nou"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" style="vertical-align:-2px"><path d="M4 1.5h5l3.5 3.5v9.5h-8.500z"/><path d="M9 1.5v3.500h3.500"/></svg><span class="lbl"> Nou</span></button>
-  <button class="btn" id="bLib" title="Proiecte salvate"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" style="vertical-align:-2px"><path d="M1.500 4v8.500h13V5.500H8L6.500 3.500h-5z"/></svg><span class="lbl"> Proiecte</span></button>
+  <button class="btn" id="bLib" title="Proiecte salvate"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" style="vertical-align:-2px"><path d="M1.500 4v8.500h13V5.500H8L6.500 3.500h-5z"/></svg><span class="lbl"> Proiecte</span><span class="plbl"> Proiecte</span></button>
   <button class="btn" id="bAdd">＋<span class="lbl"> Imagini</span></button>
   <button class="btn" id="bEl" title="Text, forme și stickere"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" style="vertical-align:-2px"><rect x="1.500" y="6.500" width="8" height="8" rx="1"/><circle cx="10.500" cy="5.500" r="4"/></svg><span class="lbl"> Elemente</span></button>
-  <button class="btn icon" id="bUndo" title="Anulează" aria-label="Anulează">↶</button>
-  <button class="btn icon" id="bRedo" title="Refă" aria-label="Refă">↷</button>
-  <button class="btn icon" id="bDelPg" title="Șterge pagina" aria-label="Șterge pagina pe care lucrezi"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.8 6.8v4.4M9.2 6.8v4.4"/></svg></button>
+  <button class="btn icon" id="bUndo" title="Anulează" aria-label="Anulează"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.500a5.500 5.500 0 0 1 0 11H11"/></svg></button>
+  <button class="btn icon" id="bRedo" title="Refă" aria-label="Refă"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.500a5.500 5.500 0 0 0 0 11H13"/></svg></button>
   <div class="sp"></div>
   <button class="btn icon" id="bZo" title="Micșorează">−</button>
   <span class="zoomlbl" id="zl">100%</span>
   <button class="btn icon" id="bZi" title="Mărește">＋</button>
   <button class="btn" id="bFit" title="Potrivește pe ecran">⤢<span class="lbl"> Potrivește</span></button>
-  <button class="btn" id="bPrev" aria-label="Previzualizare">▶<span class="lbl"> Previzualizare</span><span class="plbl"> Vezi</span></button>
+  <button class="btn" id="bPrev" aria-label="Previzualizare"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl"> Previzualizare</span><span class="plbl"> Vezi</span></button>
   <button class="btn on" id="bPanel" title="Arată/ascunde setările">☰</button>
   <button class="btn" id="bApp" title="Descarcă aplicația pentru calculator sau telefon">⤓<span class="lbl"> Aplicație</span></button>
-  <button class="btn primary" id="bDl" aria-label="Descarcă">↓<span class="lbl"> Descarcă</span><span class="plbl"> Salvează</span></button>
+  <button class="btn primary" id="bDl"><span class="dic">↓</span><svg class="pic" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span class="lbl"> Descarcă</span><span class="plbl"> Exportă</span></button>
 </header>
 <main>
   <div class="stage" id="stage">
@@ -285,7 +286,7 @@ const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());   // inside the iPhone/Android app
 const ANDROID = NATIVE && !!(Capacitor.getPlatform && Capacitor.getPlatform() === 'android');
 const COARSE = matchMedia('(pointer:coarse)').matches;
-const APP_VERSION = 67;                                        // bumped by publish.sh
+const APP_VERSION = 68;                                        // bumped by publish.sh
 const UPDATE_URL = 'https://winkliii.github.io/carusel-app/';     // where the phone apps look for a newer version
 const NO_SELF_UPDATE = !!window.CARUSEL_NO_SELF_UPDATE;        // set by mobile/loader.html on iPhone: Apple does not allow apps that download their own code
 const DESKTOP = !!window.caruselDesktop;                         // inside the Mac/Windows app (desktop/preload.js)
@@ -344,7 +345,7 @@ function travel(d){
   if (!getSel()) sel = null;
   layout(); refreshPanel(); syncButtons(); scheduleSave();
 }
-function syncButtons(){ $('bUndo').disabled = hi <= 0; $('bRedo').disabled = hi >= hist.length - 1; $('bDelPg').disabled = state.frames <= 1; $('hint').style.display = state.els.length ? 'none' : 'flex'; }
+function syncButtons(){ $('bUndo').disabled = hi <= 0; $('bRedo').disabled = hi >= hist.length - 1; $('hint').style.display = state.els.length ? 'none' : 'flex'; }
 
 let dbp = null;
 function db(){
@@ -546,6 +547,14 @@ function lpLift(){
 }
 /* Moving pages: drag a page by its number above the canvas and drop it on another page's place. Pages joined by something that
    crosses the cut between them (a panorama, a photo over the edge) move together. Undo brings the old order back. */
+const BIN = new Path2D('M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.8 6.8v4.4M9.2 6.8v4.4');   // the bin drawn in a page's label on a phone
+function frameBinAt(mx, my){                  // the page whose bin is under the finger
+  if (!isPhone() || state.frames < 2) return null;
+  const [tx, ty] = w2s(0, 0), z = view.z;
+  if (my < ty - 40 || my > ty - 4) return null;
+  const f = Math.floor((mx - tx) / (FW * z)); if (f < 0 || f >= state.frames) return null;
+  const lx = tx + (f + .5) * FW * z; return mx > lx + 2 && mx < lx + 42 ? f : null;
+}
 function frameLabelAt(mx, my){
   if (state.frames < 2) return null;
   const [tx, ty] = w2s(0, 0), z = view.z, top = isPhone() ? 36 : 26;
@@ -909,7 +918,12 @@ function paint(){
     }
     if (i < state.frames){
       const lx = tx + (i + .5) * FW * z;
-      if (isPhone()){ ctx.fillStyle = '#2b2f36'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(lx - 22, ty - 31, 44, 22, 11); else ctx.rect(lx - 22, ty - 31, 44, 22); ctx.fill(); ctx.fillStyle = '#c9ced6'; ctx.fillText((state.frames > 1 ? '⇆ ' : '') + (i + 1), lx, ty - 16); }
+      if (isPhone()){
+        const bin = state.frames > 1, pw = bin ? 68 : 44;                    // with several pages the label also holds the bin for that page
+        ctx.fillStyle = '#2b2f36'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(lx - pw / 2, ty - 31, pw, 22, 11); else ctx.rect(lx - pw / 2, ty - 31, pw, 22); ctx.fill();
+        ctx.fillStyle = '#c9ced6'; ctx.fillText((bin ? '⇆ ' : '') + (i + 1), bin ? lx - 12 : lx, ty - 16);
+        if (bin){ ctx.save(); ctx.translate(lx + 12, ty - 28); ctx.strokeStyle = '#ff9b9b'; ctx.lineWidth = 1.4; ctx.lineCap = ctx.lineJoin = 'round'; ctx.stroke(BIN); ctx.restore(); }
+      }
       else { ctx.fillStyle = '#7d838c'; ctx.fillText(String(i + 1), lx, ty - 10); }
     }
   }
@@ -1060,6 +1074,7 @@ sc.addEventListener('pointerdown', ev => {
   if (swapFrom){ ev.preventDefault(); tap = null; return swapPick(hitTest(x, y)); }
   const pb = plusBtn(); if (pb && Math.hypot(mx - pb[0], my - pb[1]) <= pb[2] + (ev.pointerType === 'touch' ? 10 : 4)){ ev.preventDefault(); tap = null; return addFrame(); }
   const ef = emptyAddAt(mx, my); if (ef != null){ ev.preventDefault(); tap = null; curFrame = ef; pickFor = null; return $('fImg').click(); }
+  const bf = frameBinAt(mx, my); if (bf != null){ ev.preventDefault(); tap = null; lpCancel(); sel = null; cropId = null; curFrame = bf; render(); return deletePage(); }
   const fl = frameLabelAt(mx, my);
   if (fl != null){ ev.preventDefault(); tap = null; lpCancel(); const G = frameGroups(); drag = {mode:'frame', G, gi:G.findIndex(g => g.includes(fl)), gj:null, sx:mx, mx, moved:false}; sc.setPointerCapture(ev.pointerId); return render(); }
   const hd = hitHandle(mx, my, ev.pointerType === 'touch' ? 18 : 10);
@@ -2578,7 +2593,6 @@ $('dlgClip').addEventListener('close', () => {
 
 $('dlVideo').onclick = exportVideo;
 $('bUndo').onclick = () => travel(-1);
-$('bDelPg').onclick = () => deletePage();
 $('bRedo').onclick = () => travel(1);
 $('bZo').onclick = () => setZoom(view.z / 1.25);
 $('bZi').onclick = () => setZoom(view.z * 1.25);
