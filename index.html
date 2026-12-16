@@ -213,7 +213,8 @@ dialog h2{margin:0 0 12px;font-size:16px}
   <h2>Clip pe muzică</h2>
   <div class="row"><label>Pozele</label><input type="file" id="clipPhotos" accept="image/*" multiple></div>
   <div class="row"><label>Melodia</label><input type="file" id="clipSong" accept="audio/*,.mp3,.m4a,.wav"></div>
-  <div class="row"><label>Sau un ritm</label><select id="clipBeat"><option value="">— alege un ritm —</option><option value="house">House · 124 BPM</option><option value="trap">Trap · 140 BPM</option><option value="lofi">Lo-fi · 80 BPM</option><option value="afro">Afrobeat · 108 BPM</option><option value="dembow">Reggaeton · 96 BPM</option><option value="dance">Pop dance · 118 BPM</option></select></div>
+  <div class="row"><label>Sau un ritm</label><select id="clipBeat"><option value="">— alege un ritm —</option><option value="house">House · 124 BPM</option><option value="trap">Trap · 140 BPM</option><option value="lofi">Lo-fi · 80 BPM</option><option value="afro">Afrobeat · 108 BPM</option><option value="dembow">Reggaeton · 96 BPM</option><option value="dance">Pop dance · 118 BPM</option><option value="phonk">Phonk · 140 BPM</option><option value="funk">Funk BR · 130 BPM</option><option value="amapiano">Amapiano · 112 BPM</option><option value="afrohouse">Afro house · 122 BPM</option></select></div>
+  <div class="row"><label>Viteză</label><select id="clipSpeed"><option value="0.8">0,8×</option><option value="0.9">0,9×</option><option value="1" selected>1×</option><option value="1.15">1,15×</option><option value="1.3">1,3×</option></select><button class="btn" id="clipHear" type="button" disabled>♪ Ascultă</button></div>
   <div class="row"><label>Durata</label><select id="clipDur"><option value="15" selected>15 s (story)</option><option value="30">30 s</option><option value="60">60 s</option></select></div>
   <div class="row"><label>Începe de la</label><input type="range" id="clipStart" min="0" max="0" step="1" value="0"><span id="clipStartV">0:00</span></div>
   <canvas id="clipCv" width="1080" height="1920" role="img" aria-label="Previzualizarea clipului" style="display:block;margin:8px auto;height:min(34vh,320px);aspect-ratio:9/16;background:#000"></canvas>
@@ -287,7 +288,7 @@ const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());   // inside the iPhone/Android app
 const ANDROID = NATIVE && !!(Capacitor.getPlatform && Capacitor.getPlatform() === 'android');
 const COARSE = matchMedia('(pointer:coarse)').matches;
-const APP_VERSION = 70;                                        // bumped by publish.sh
+const APP_VERSION = 71;                                        // bumped by publish.sh
 const UPDATE_URL = 'https://winkliii.github.io/carusel-app/';     // where the phone apps look for a newer version
 const NO_SELF_UPDATE = !!window.CARUSEL_NO_SELF_UPDATE;        // set by mobile/loader.html on iPhone: Apple does not allow apps that download their own code
 const DESKTOP = !!window.caruselDesktop;                         // inside the Mac/Windows app (desktop/preload.js)
@@ -364,6 +365,9 @@ const EN = new Map(Object.entries({
   "— alege un ritm —": "— pick a beat —",
   "Se generează ritmul…": "Generating the beat…",
   "Ritm gata": "Beat ready",
+  "Viteză": "Speed",
+  "♪ Ascultă": "♪ Listen",
+  "■ Oprește sunetul": "■ Stop sound",
   "Ritmul nu a putut fi generat.": "The beat could not be generated.",
   "Trage poza ca să alegi ce se vede în chenar; rotița mouse-ului mărește. Dacă o tragi afară din chenar, o muți unde vrei, iar pusă peste altă celulă, intră în ea. După „Gata” (sau": "Drag the photo to choose what shows in the frame; the mouse wheel zooms. If you drag it out of the frame, you move it wherever you like, and dropped on another cell it goes into it. After “Done” (or",
   "Trage poza ca să alegi ce se vede în chenar. Dacă o tragi afară din chenar, o muți unde vrei, iar pusă peste altă celulă, intră în ea. După „Gata” poți muta și redimensiona chenarul.": "Drag the photo to choose what shows in the frame. If you drag it out of the frame, you move it wherever you like, and dropped on another cell it goes into it. After “Done” you can move and resize the frame.",
@@ -3002,11 +3006,12 @@ $('dlgEl').addEventListener('click', ev => {
   if (b.dataset.t != null) addText(TEXT_STYLES[+b.dataset.t].o); else if (b.dataset.s) addShape(b.dataset.s); else if (b.dataset.e) addText({text:b.dataset.e, size:240, bold:false});
 });
 /* ---------- music clip: the screen ---------- */
-const clip = {ids:[], song:null, beats:[], run:null, photoPick:0, songPick:0};   // a pick counter drops results of an older choice   // its photos live in `images` only while the dialog is open, never in the project
+const clip = {ids:[], song:null, beats:[], orig:null, origBeats:[], rate:1, hear:null, run:null, photoPick:0, songPick:0};   // orig: the song file at its own speed   // a pick counter drops results of an older choice   // its photos live in `images` only while the dialog is open, never in the project
 const clipSay = msg => { $('clipMsg').textContent = msg; toast(msg); };          // the toast alone would hide behind the dialog
 function clipSync(){
   const busy = !!clip.run, ready = clip.ids.length > 0 && !!clip.song;
-  ['clipPhotos', 'clipSong', 'clipBeat', 'clipDur', 'clipStart'].forEach(i => $(i).disabled = busy);
+  ['clipPhotos', 'clipSong', 'clipBeat', 'clipSpeed', 'clipDur', 'clipStart'].forEach(i => $(i).disabled = busy);
+  $('clipHear').disabled = busy || !clip.song; $('clipHear').textContent = clip.hear ? '■ Oprește sunetul' : '♪ Ascultă';
   $('clipSave').disabled = busy || !ready; $('clipView').disabled = !ready || (busy && clip.run.record);
   $('clipView').textContent = busy && !clip.run.record ? '■ Oprește' : '▶ Vezi';
   if (!busy) $('clipSave').textContent = 'Salvează video';
@@ -3027,16 +3032,54 @@ async function clipPhotos(files){
   if (bad) clipSay(bad + ' fișier(e) nu au putut fi citite');
   else clipSay(L(pl(ids.length, 'poză aleasă', 'poze alese'), pe(ids.length, 'photo chosen', 'photos chosen')));
 }
+/* Speed: the whole song played faster or slower (higher or lower too, like the "sped up" and "slowed" versions on social media). */
+const clipRate = () => +$('clipSpeed').value || 1;
+async function speedBuffer(buf, r){
+  if (r === 1) return buf;
+  const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext, oc = new OC(buf.numberOfChannels, Math.ceil(buf.length / r), buf.sampleRate), src = oc.createBufferSource();
+  src.buffer = buf; src.playbackRate.value = r; src.connect(oc.destination); src.start(0);
+  return oc.startRendering();
+}
+async function clipSpeed(){
+  clipHearStop();
+  if ($('clipBeat').value) return clipBeat($('clipBeat').value);        // a beat is made again at the new tempo, in the same key
+  if (!clip.orig) return;
+  const pick = ++clip.songPick, r = clipRate(), at = +$('clipStart').value * clip.rate; clip.song = null; clipSync();
+  try{
+    const song = await speedBuffer(clip.orig, r); if (pick !== clip.songPick) return;
+    clip.song = song; clip.rate = r; clip.beats = clip.origBeats.map(b => b / r);
+    $('clipStart').max = Math.floor(song.duration); $('clipStart').value = Math.min(Math.floor(song.duration), Math.round(at / r));   // the same moment of the song
+  }catch(e){ console.warn('clip speed', e); if (pick === clip.songPick) clipSay('Viteza nu a putut fi schimbată.'); }
+  finally{ clipSync(); }
+}
+/* Listen: the part of the song the clip will use, without the photos. */
+function clipHearStop(){
+  const h = clip.hear; if (!h) return; clip.hear = null;
+  try{ h.src.stop(); }catch(e){ console.warn('clip hear', e); }
+  h.ac.close(); clipSync();
+}
+function clipHear(){
+  if (clip.hear) return clipHearStop();
+  if (!clip.song || clip.run) return;
+  const ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume().catch(e => console.warn('audio', e));
+  const src = ac.createBufferSource(), g = ac.createGain(), start = +$('clipStart').value, dur = Math.min(+$('clipDur').value, clip.song.duration - start), t0 = ac.currentTime + .05;
+  src.buffer = clip.song; src.connect(g); g.connect(ac.destination);
+  g.gain.setValueAtTime(1, t0 + Math.max(0, dur - 1)); g.gain.linearRampToValueAtTime(0, t0 + dur);
+  src.onended = () => { if (clip.hear && clip.hear.src === src) clipHearStop(); };
+  src.start(t0, start, Math.max(0, dur)); clip.hear = {ac, src}; clipSync();
+}
 async function clipSong(file){
   if (!file) return;
-  const pick = ++clip.songPick; clip.song = null; clip.beats = []; clipSync();
+  clipHearStop();
+  const pick = ++clip.songPick; clip.song = null; clip.beats = []; clip.orig = null; clipSync();
   const ac = new (window.AudioContext || window.webkitAudioContext)();
   try{
     const song = await ac.decodeAudioData(await file.arrayBuffer()); if (pick !== clip.songPick) return;
     const mono = Float32Array.from(song.getChannelData(0));
     if (song.numberOfChannels > 1){ const r = song.getChannelData(1); for (let i = 0; i < mono.length; i++) mono[i] = (mono[i] + r[i]) / 2; }
-    clip.song = song; clip.beats = beatTimes(mono, song.sampleRate);
-    $('clipStart').max = Math.floor(song.duration); $('clipStart').value = 0;
+    const beats = beatTimes(mono, song.sampleRate), r = clipRate(), fast = await speedBuffer(song, r); if (pick !== clip.songPick) return;
+    clip.orig = song; clip.origBeats = beats; clip.song = fast; clip.rate = r; clip.beats = beats.map(b => b / r);
+    $('clipStart').max = Math.floor(fast.duration); $('clipStart').value = 0;
     clipSay('Melodie încărcată');
   }catch(e){ console.warn('clip song', e); if (pick === clip.songPick) clipSay('Melodia nu a putut fi citită. Alege un fișier MP3, M4A sau WAV.'); }
   finally{ await ac.close(); clipSync(); }
@@ -3044,7 +3087,8 @@ async function clipSong(file){
 /* ---------- music clip: ready-made beats ----------
    Made here with the browser's audio, so they are the app's own music: no licence, no download, no size. A beat is 16 steps a bar
    (step = a sixteenth note); each style says what plays on which step. The beat times are known exactly, so the cuts fall on them. */
-const CLIP_BEATS = {house:['House', 124], trap:['Trap', 140], lofi:['Lo-fi', 80], afro:['Afrobeat', 108], dembow:['Reggaeton', 96], dance:['Pop dance', 118]};
+const CLIP_BEATS = {house:['House', 124], trap:['Trap', 140], lofi:['Lo-fi', 80], afro:['Afrobeat', 108], dembow:['Reggaeton', 96], dance:['Pop dance', 118],
+  phonk:['Phonk', 140], funk:['Funk BR', 130], amapiano:['Amapiano', 112], afrohouse:['Afro house', 122]};
 async function beatBuffer(key, bpm){
   const rate = 24000, step = 60 / bpm / 4, bars = Math.ceil(66 / (16 * step)), len = bars * 16 * step;
   const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext, oc = new OC(1, Math.ceil(len * rate), rate);
@@ -3063,6 +3107,9 @@ async function beatBuffer(key, bpm){
   const hat = (t, open, v = .16) => noise(t, open ? .22 : .04, v, 'highpass', 7500);
   const bass = (t, m, d, v = .5) => tone('sawtooth', hz(m), t, d, v, 0, 500);
   const chord = (t, ms, d, v, type = 'square', lp = 1800) => ms.forEach(m => tone(type, hz(m), t, d, v / ms.length, 0, lp));
+  const bell = (t, m, v = .3) => { tone('square', hz(m), t, .16, v, 0, 3200); tone('square', hz(m) * 1.48, t, .16, v * .6, 0, 3200); };   // phonk cowbell
+  const log = (t, m, v = .8) => tone('sine', hz(m) * 1.5, t, .4, v, hz(m));          // amapiano log drum: a low note that drops into place
+  const conga = (t, f, v = .35) => tone('sine', f, t, .12, v, f * .8);
   const PROG = [[45, [57, 60, 64]], [41, [53, 57, 60]], [48, [60, 64, 67]], [43, [55, 59, 62]]];        // Am F C G
   const LOFI = [[48, [60, 64, 67, 71]], [45, [57, 60, 64, 67]], [50, [62, 65, 69, 72]], [43, [55, 59, 62, 65]]];   // Cmaj7 Am7 Dm7 G7
   for (let b = 0; b < bars; b++) for (let i = 0; i < 16; i++){
@@ -3072,6 +3119,14 @@ async function beatBuffer(key, bpm){
     else if (key === 'lofi'){ if (i === 0 || i === 10) kick(t, .7); if (i === 4 || i === 12) snare(t, .3); if (i % 2 === 0) hat(t + (i % 4 === 2 ? step * .25 : 0), false, .08); const [r, c] = LOFI[b % 4]; if (i === 0) chord(t, c, step * 14, .5, 'triangle', 1400); if (i === 0 || i === 10) tone('sine', hz(r - 12), t, step * 4, .5); }
     else if (key === 'afro'){ if ([0, 3, 6, 10].includes(i)) kick(t, .85); if (i === 4 || i === 12){ clap(t); } if (i === 14) snare(t, .25); hat(t, false, i % 2 ? .06 : .1); if ([0, 3, 6, 10, 12].includes(i)) bass(t, root, step * 1.4, .4); if ([2, 5, 8, 11, 14].includes(i)) tone('triangle', hz(tri[(i >> 1) % 3] + 12), t, step * 1.2, .28, 0, 3000); }
     else if (key === 'dembow'){ if (q) kick(t, .9); if ([3, 6, 11, 14].includes(i)) snare(t, .5); if (i % 2 === 0) hat(t, false, .1); if ([0, 3, 8, 11].includes(i)) sub(t, root - 12 + 12, step * 2.5); if (i === 0) chord(t, tri, step * 6, .25, 'sawtooth', 1500); }
+    else if (key === 'phonk'){ if (i === 0 || i === 10) kick(t, .9); if (i === 8){ snare(t, .55); clap(t); } if (i % 2 === 0) hat(t, false, .1); if (i === 14 || i === 15) hat(t, false, .1);
+      if ([0, 3, 6, 8, 10, 12, 14].includes(i)) bell(t, [69, 72, 69, 76, 74, 72, 69][[0, 3, 6, 8, 10, 12, 14].indexOf(i)] + (b % 4 === 3 ? -2 : 0), .26); if (i === 0 || i === 10) sub(t, [33, 33, 31, 29][b % 4], step * 5); }
+    else if (key === 'funk'){ if ([0, 3, 7, 10].includes(i)) kick(t, .95); if (i === 4 || i === 12) clap(t); if ([6, 14].includes(i)) snare(t, .35); if ([2, 9, 13].includes(i)) conga(t, 260, .4); hat(t, false, i % 2 ? .05 : .1);
+      if ([0, 3, 7, 10].includes(i)) sub(t, [36, 36, 34, 31][b % 4], step * 2.5); if (i === 0 || i === 6) chord(t, tri.map(m => m + 12), step * 1.5, .3, 'square', 2400); }
+    else if (key === 'amapiano'){ if (q) kick(t, .6); hat(t, false, i % 2 ? .05 : .08); if (i === 4 || i === 12) clap(t); if (i === 14) noise(t, .25, .15, 'bandpass', 900);
+      if ([0, 3, 6, 10, 13].includes(i)) log(t, [root - 12, root - 12, root - 5, root - 12, root - 7][[0, 3, 6, 10, 13].indexOf(i)]); if (i === 2 || i === 8) chord(t, tri, step * 3, .4, 'triangle', 1600); }
+    else if (key === 'afrohouse'){ if (q) kick(t); if (i === 4 || i === 12) clap(t); if (off) hat(t, true, .1); else if (!q) hat(t, false, .05); if ([3, 7, 10, 14].includes(i)) conga(t, [300, 220, 300, 400][[3, 7, 10, 14].indexOf(i)]);
+      if (off) bass(t, root, step * 1.5, .4); if (i === 0) chord(t, tri, step * 16, .3, 'triangle', 1200); if ([5, 11].includes(i)) tone('triangle', hz(tri[2] + 12), t, step * 1.5, .2, 0, 3000); }
     else { if (q) kick(t); if (i === 4 || i === 12){ clap(t); snare(t, .25); } if (off) hat(t, true, .12); if (i % 2 === 0) tone('sawtooth', hz(tri[(i >> 1) % 3] + 12), t, step * 1.6, .22, 0, 2600); if (i === 0 || i === 8) bass(t, root, step * 3, .45); }
   }
   const buf = await oc.startRendering(), d = buf.getChannelData(0); let peak = 0; for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
@@ -3080,10 +3135,11 @@ async function beatBuffer(key, bpm){
 }
 async function clipBeat(key){
   const B = CLIP_BEATS[key]; if (!B) return;
-  const pick = ++clip.songPick; clip.song = null; clip.beats = []; $('clipSong').value = ''; clipSync(); clipSay('Se generează ritmul…');
+  clipHearStop();
+  const pick = ++clip.songPick, bpm = B[1] * clipRate(); clip.song = null; clip.beats = []; clip.orig = null; $('clipSong').value = ''; clipSync(); clipSay('Se generează ritmul…');
   try{
-    const song = await beatBuffer(key, B[1]); if (pick !== clip.songPick) return;
-    clip.song = song; clip.beats = Array.from({length: Math.floor(song.duration * B[1] / 60)}, (_, i) => i * 60 / B[1]);
+    const song = await beatBuffer(key, bpm); if (pick !== clip.songPick) return;
+    clip.song = song; clip.rate = 1; clip.beats = Array.from({length: Math.floor(song.duration * bpm / 60)}, (_, i) => i * 60 / bpm);
     $('clipStart').max = Math.floor(song.duration); $('clipStart').value = 0;
     clipSay('Ritm gata');
   }catch(e){ console.warn('clip beat', e); if (pick === clip.songPick) clipSay('Ritmul nu a putut fi generat.'); }
@@ -3092,6 +3148,7 @@ async function clipBeat(key){
 async function clipGo(record){
   if (clip.run){ if (!record) clip.run.stop(); return; }
   if (!clip.song || !clip.ids.length) return;
+  clipHearStop();
   if (record && !clipType()) return clipSay('Acest dispozitiv nu poate înregistra video');
   const start = +$('clipStart').value, dur = Math.min(+$('clipDur').value, clip.song.duration - start), n = clip.ids.length;
   if (dur < CLIP_MIN_LEN) return clipSay('Alege un punct de pornire mai devreme.');
@@ -3113,17 +3170,25 @@ async function clipGo(record){
   }catch(e){ if (!/cancel/i.test(String(e && e.message))) clipSay('Eroare la clip: ' + (e && e.message)); }
   clip.run = null; clipSync();
 }
-function openClip(){ if ($('dlgDl').open) $('dlgDl').close(); $('dlgClip').showModal(); clipSync(); }
+function openClip(){
+  if ($('dlgDl').open) $('dlgDl').close();
+  try{ if (navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){ console.warn('audio session', e); }   // iPhone: sound even with the silent switch on
+  $('dlgClip').showModal(); clipSync();
+}
 $('dlClip').onclick = openClip;
 $('clipPhotos').onchange = ev => clipPhotos(ev.target.files);
 $('clipSong').onchange = ev => { $('clipBeat').value = ''; clipSong(ev.target.files[0]); };
 $('clipBeat').onchange = ev => clipBeat(ev.target.value);
+$('clipSpeed').onchange = clipSpeed;
+$('clipHear').onclick = clipHear;
 $('clipStart').oninput = clipSync;
+$('clipStart').onchange = () => { if (clip.hear){ clipHearStop(); clipHear(); } };     // listening: go on from the new point
 $('clipView').onclick = () => clipGo(false);
 $('clipSave').onclick = () => clipGo(true);
 $('dlgClip').addEventListener('close', () => {
   if (clip.run) clip.run.stop();
-  clip.photoPick++; clip.songPick++; clipDrop(); clip.song = null; clip.beats = []; $('clipPhotos').value = ''; $('clipSong').value = ''; $('clipBeat').value = ''; $('clipStart').max = 0;
+  clipHearStop(); $('clipSpeed').value = '1';
+  clip.photoPick++; clip.songPick++; clipDrop(); clip.song = null; clip.beats = []; clip.orig = null; clip.origBeats = []; clip.rate = 1; $('clipPhotos').value = ''; $('clipSong').value = ''; $('clipBeat').value = ''; $('clipStart').max = 0;
   $('clipCv').getContext('2d').clearRect(0, 0, 1080, 1920); $('clipMsg').textContent = 'Alege pozele și o melodie din fișierele tale.'; clipSync();
 });
 
