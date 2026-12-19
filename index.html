@@ -118,11 +118,18 @@ dialog h2{margin:0 0 12px;font-size:16px}
   body.phone header #bLib,body.phone header #bPrev,body.phone header #bDl{flex:0 0 auto;padding:8px 11px}
   body.phone #mtabs,body.phone.selm #mact{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;height:calc(var(--tabh) + env(safe-area-inset-bottom));padding:0 4px env(safe-area-inset-bottom);background:var(--panel);border-top:1px solid var(--line)}
   body.phone.selm #mtabs{display:none}
-  #mtabs button,#mact button{flex:1 1 0;min-width:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:none;border:0;color:var(--muted);font:inherit;font-size:11px;line-height:1.1;padding:6px 2px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #mtabs button,#mact button{flex:1 1 0;min-width:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:none;border:0;color:var(--muted);font:inherit;font-size:11px;line-height:1.1;padding:6px 2px;cursor:pointer;-webkit-tap-highlight-color:transparent}
   #mtabs button svg,#mact button .ic svg{width:24px;height:24px}
   #mtabs button svg,#mact button .ic{width:24px;height:24px;font-size:20px;line-height:24px;color:var(--text)}
   #mtabs button.on,#mtabs button.on svg,#mact button.on,#mact button.on .ic{color:var(--accent)}
   #mact{overflow-x:auto;scrollbar-width:none}
+  #mact button{font-size:10px;padding:6px 1px}
+  #mact .dot{display:block;width:17px;height:17px;border-radius:50%;border:1.5px solid var(--muted)}
+  .flist{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:15vh;overflow-y:auto}
+  .flist .btn{font-size:17px;min-height:44px}
+  .swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:10px}
+  .swatches button{aspect-ratio:1;border-radius:50%;border:1px solid var(--muted)}
+  .swatches button.on{outline:3px solid #ff8552;outline-offset:2px}
   #mact button.danger,#mact button.danger .ic{color:#ff6b6b}
   #mact button.ok .ic{color:#6fd08c}
   body.phone aside{display:block !important;position:fixed;left:0;right:0;bottom:calc(var(--tabh) + env(safe-area-inset-bottom));z-index:25;max-height:64vh;padding:0 14px 16px;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -12px 30px rgba(0,0,0,.45);transform:translateY(calc(100% + var(--tabh) + 40px));transition:transform .22s ease;visibility:hidden}
@@ -133,6 +140,8 @@ dialog h2{margin:0 0 12px;font-size:16px}
   body.phone aside .phide{display:none !important}
   body.phone aside h3.fold::before{display:none}
   body.phone .cgrid{grid-template-columns:1fr 1fr}
+  body.phone .cgrid.dgrid{grid-template-columns:1fr}
+  body.phone aside .row select[data-sel]{flex:1;min-width:0}
   body.phone aside .cgrid .btn{font-size:12px}
   body.phone #scroller{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}   /* a long press lifts a photo, not the system menu */
   body.phone #hint{pointer-events:none;z-index:2}   /* above the scrolling layer, so the guide's buttons can be tapped */
@@ -156,6 +165,13 @@ dialog h2{margin:0 0 12px;font-size:16px}
   aside .cgrid .btn{font-size:11px}
   .row input[type=number],.row select,textarea{font-size:16px}
 }
+  .layers{display:flex;flex-direction:column;gap:6px}
+  .layers>div{display:flex;gap:6px;align-items:center;border:1px solid transparent;border-radius:10px}
+  .layers>div.on{border-color:#ff8552}
+  .layers .pick{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:4px}
+  .layers img,.layers i{width:36px;height:36px;border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;font-style:normal;border:1px solid var(--muted)}
+  .layers span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .layers .btn:disabled{opacity:.3}
 </style>
 </head>
 <body>
@@ -288,7 +304,7 @@ const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());   // inside the iPhone/Android app
 const ANDROID = NATIVE && !!(Capacitor.getPlatform && Capacitor.getPlatform() === 'android');
 const COARSE = matchMedia('(pointer:coarse)').matches;
-const APP_VERSION = 71;                                        // bumped by publish.sh
+const APP_VERSION = 72;                                        // bumped by publish.sh
 const UPDATE_URL = 'https://winkliii.github.io/carusel-app/';     // where the phone apps look for a newer version
 const NO_SELF_UPDATE = !!window.CARUSEL_NO_SELF_UPDATE;        // set by mobile/loader.html on iPhone: Apple does not allow apps that download their own code
 const DESKTOP = !!window.caruselDesktop;                         // inside the Mac/Windows app (desktop/preload.js)
@@ -313,7 +329,7 @@ const view = {z:0.4, offX:PAD, offY:PAD};
 let cropId = null;
 const cropping = () => { const e = cropId && cropId === sel ? getSel() : null; return e && e.type === 'image' && e.img ? e : null; };
 const autoCrop = e => { cropId = e && e.type === 'image' && e.img && !e.free && tplActive() ? e.id : null; };
-function setCrop(on){ const e = getSel(); cropId = on && e && e.type === 'image' && e.img ? e.id : null; refreshPanel(); render(); }
+function setCrop(on){ const e = getSel(); cropId = on && e && !e.locked && e.type === 'image' && e.img ? e.id : null; refreshPanel(); render(); }
 let drag = null, tap = null, lastTap = 0, pinch = null, hist = [], hi = -1;
 let proj = {id:null, name:''};                     // library entry the current work belongs to, if it was saved
 
@@ -353,6 +369,25 @@ const EN = new Map(Object.entries({
   "Adaugă un text": "Add text",
   "Alb-negru": "Black & white",
   "Album alb": "White album",
+  "Toate": "All",
+  "Mai jos": "Move down",
+  "Mai sus": "Move up",
+  "Celulă goală": "Empty cell",
+  "☰ Straturi": "☰ Layers",
+  "Straturi": "Layers",
+  "Altă culoare": "Other colour",
+  "Alb": "White",
+  "Negru": "Black",
+  "Paspartu": "Matte",
+  "Bandă adezivă": "Tape",
+  "Timbru": "Stamp",
+  "Hârtie ruptă": "Torn paper",
+  "Blochează": "Lock",
+  "Deblochează": "Unlock",
+  "🔒 Blochează": "🔒 Lock",
+  "🔓 Deblochează": "🔓 Unlock",
+  "Nuntă": "Wedding",
+  "Numărul de cadre": "Number of slides",
   "Album de nuntă": "Wedding album",
   "Album foto": "Photo album",
   "Alege cadrul, apoi aspectul lui. De exemplu: o poză întreagă pe primul, o grilă de 9 pe al doilea și o panoramă după ele.": "Pick a frame, then its layout. For example: one full photo on the first, a 9-grid on the second and a panorama after them.",
@@ -803,7 +838,7 @@ function trTree(root){
   if (root.nodeType !== 1 && root.nodeType !== 9) return;
   const els = root.nodeType === 1 ? [root, ...root.querySelectorAll('*')] : [...root.querySelectorAll('*')];
   for (const e of els) for (const a of TR_ATTRS){ const o = e.getAttribute(a); if (o){ const v = tr(o); if (v !== o) e.setAttribute(a, v); } }
-  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName) ? 2 : 1 });
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName) || n.parentNode.hasAttribute('data-u') ? 2 : 1 });
   for (let n; n = w.nextNode();){ const v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
 }
 async function setLang(l){                                                // the page restarts in the other language; the work is saved first
@@ -1024,7 +1059,7 @@ function pickAt(x, y){
 let lp = null;
 function lpCancel(){ if (lp){ clearTimeout(lp.t); lp = null; } }
 function lpLift(){
-  const e = lp && state.els.find(q => q.id === lp.id); if (!e || !e.img){ lp = null; return; }
+  const e = lp && state.els.find(q => q.id === lp.id); if (!e || !e.img || e.locked){ lp = null; return; }
   const {wx, wy, pid} = lp; lp = null; tap = null;
   try{ navigator.vibrate && navigator.vibrate(15); }catch(_){}
   let f = e, from = null;
@@ -1117,6 +1152,8 @@ function addText(style){
 
 /* ---------- shapes (also used as photo masks) ---------- */
 const SHAPES = [['rect','Dreptunghi'],['ellipse','Cerc'],['triangle','Triunghi'],['diamond','Romb'],['hex','Hexagon'],['star','Stea'],['burst','Explozie'],['heart','Inimă'],['arch','Arcadă'],['arrow','Săgeată'],['bubble','Balon'],['line','Linie']];
+const FRAMES = [['none','Fără'],['polaroid','Polaroid'],['film','Film'],['white','Alb'],['black','Negru'],['matte','Paspartu'],['tape','Bandă adezivă'],['stamp','Timbru'],['torn','Hârtie ruptă']];
+const SWATCHES = ['#ffffff','#111111','#8a8f98','#f4ead8','#c9a227','#ff8552','#d7263d','#e0699b','#7b4fd6','#2f8fff','#1f8a70','#6b4a32'];
 const MASKS = [['rect','Dreptunghi'],['ellipse','Cerc / oval'],['arch','Arcadă'],['heart','Inimă'],['star','Stea'],['hex','Hexagon'],['diamond','Romb']];
 function poly(c, pts, w, h){ pts.forEach((q, i) => i ? c.lineTo(q[0] * w, q[1] * h) : c.moveTo(q[0] * w, q[1] * h)); c.closePath(); }
 function starPts(n, inner){ const a = []; for (let i = 0; i < n * 2; i++){ const r = i % 2 ? inner : .5, t = -Math.PI / 2 + i * Math.PI / n; a.push([Math.cos(t) * r, Math.sin(t) * r]); } return a; }
@@ -1248,9 +1285,15 @@ function drawImageEl(c, e, mode, scale){
   let ix = -w / 2, iy = -h / 2, iw = w, ih = h;                       // box the photo itself is drawn in
   if (frame !== 'none'){
     c.save(); if (shadow) dropShadow(c, scale);
-    c.fillStyle = frame === 'polaroid' ? '#fdfdfb' : '#0c0c0c'; c.fillRect(-w / 2, -h / 2, w, h); c.restore();
-    if (frame === 'polaroid'){ const m = Math.min(w, h) * .06; ix += m; iy += m; iw -= 2 * m; ih -= m + h * .2; }
-    else {                                                            // film strip: dark bars with sprocket holes
+    c.fillStyle = frame === 'film' || frame === 'black' ? '#0c0c0c' : frame === 'matte' ? '#f7f4ee' : '#fdfdfb';
+    paperPath(c, frame, w, h); c.fill(); c.restore();
+    const M = {white:.035, black:.035, tape:.03, matte:.1, stamp:.075, torn:.07}[frame];
+    if (M){
+      const m = Math.min(w, h) * M; ix += m; iy += m; iw -= 2 * m; ih -= 2 * m;
+      if (frame === 'matte'){ c.strokeStyle = '#c9c2b4'; c.lineWidth = Math.max(1, m * .07); c.strokeRect(ix - m * .3, iy - m * .3, iw + m * .6, ih + m * .6); }
+    }
+    else if (frame === 'polaroid'){ const m = Math.min(w, h) * .06; ix += m; iy += m; iw -= 2 * m; ih -= m + h * .2; }
+    else if (frame === 'film'){                                       // film strip: dark bars with sprocket holes
       const bar = h * .11, n = Math.max(4, Math.round(w / (bar * .9))); iy += bar; ih -= 2 * bar; c.fillStyle = '#f4f4f0';
       for (let i = 0; i < n; i++) for (const hy of [-h / 2 + bar * .25, h / 2 - bar * .75]){ c.beginPath(); c.roundRect(-w / 2 + (i + .25) * w / n, hy, w / n * .5, bar * .5, bar * .12); c.fill(); }
     }
@@ -1269,6 +1312,26 @@ function drawImageEl(c, e, mode, scale){
     shapePath(c, mask, iw, ih, e.radius); c.lineWidth = Math.min(e.border, iw / 2, ih / 2) * 2; c.strokeStyle = e.borderColor; c.stroke();
   }
   c.restore(); c.restore();
+  if (frame === 'tape'){                                               // two strips of adhesive tape across the top corners
+    const tw = Math.min(w, h) * .3, th = tw * .3;
+    for (const side of [-1, 1]){ c.save(); c.translate(side * (w / 2 - tw * .22), -h / 2 + tw * .22); c.rotate(side * Math.PI / 4); c.fillStyle = 'rgba(222,205,160,.82)'; c.fillRect(-tw / 2, -th / 2, tw, th); c.restore(); }
+  }
+}
+function paperPath(c, frame, w, h){                  // the outline of a frame: a rectangle, a perforated stamp or torn paper
+  c.beginPath();
+  if (frame !== 'stamp' && frame !== 'torn') return c.rect(-w / 2, -h / 2, w, h);
+  const corners = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]], u = Math.min(w, h);
+  c.moveTo(...corners[0]);
+  corners.forEach(([ax, ay], s) => {
+    const [bx, by] = corners[(s + 1) % 4], len = Math.hypot(bx - ax, by - ay), dx = (bx - ax) / len, dy = (by - ay) / len;
+    const n = Math.max(3, Math.round(len / (u * (frame === 'stamp' ? .075 : .04))));
+    for (let i = 0; i < n; i++){
+      if (frame === 'stamp'){ const mid = (i + .5) * len / n, a = Math.atan2(dy, dx); c.arc(ax + dx * mid, ay + dy * mid, len / n * .3, a + Math.PI, a, true); }
+      else { const t = i * len / n, j = i ? Math.abs(Math.sin((i + 1) * 12.9898 + s * 78.233) * 43758.5453 % 1) * u * .025 : 0; c.lineTo(ax + dx * t - dy * j, ay + dy * t + dx * j); }   // the same tear every time it is drawn
+    }
+    c.lineTo(bx, by);
+  });
+  c.closePath();
 }
 function drawShapeEl(c, e, scale){
   shapePath(c, e.kind, e.w, e.h, e.radius);
@@ -1479,7 +1542,7 @@ function paint(){
       ctx.restore();
     }
     ctx.strokeStyle = crop ? CROPC : '#ff8552'; ctx.lineWidth = crop ? 2.5 : 1.5; ctx.beginPath(); c.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.stroke();
-    const hs = crop ? [] : handlesOf(e), rh = hs[hs.length - 1], top = w2s(...local2world(e, 0, -e.h / 2));
+    const hs = crop || e.locked ? [] : handlesOf(e), rh = hs[hs.length - 1], top = w2s(...local2world(e, 0, -e.h / 2));
     if (rh){ ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(rh.s[0], rh.s[1]); ctx.stroke(); }
     for (const hd of hs){
       ctx.beginPath(); ctx.arc(hd.s[0], hd.s[1], hd.rot ? 6 : 5, 0, Math.PI * 2);
@@ -1487,7 +1550,7 @@ function paint(){
     }
     // size / position badge, in export pixels
     const b = aabb(e), act = drag && drag.moved ? drag.mode : '';
-    const t = swapFrom === e.id ? 'Apasă pe poza cu care o schimbi' : crop ? (COARSE ? 'Trage poza · scoasă din chenar, o muți' : 'Trage poza · scoasă din chenar, o muți · Enter = gata') : act === 'move' ? (rb => 'X ' + pct(rb.x) + '  ·  Y ' + pct(rb.y))(relBox(e)) : act === 'rotate' ? e.rot + '°' : (rb => Math.round(e.w) + ' × ' + Math.round(e.h) + ' px  ·  ' + pct(rb.w) + ' × ' + pct(rb.h))(relBox(e));
+    const t = swapFrom === e.id ? 'Apasă pe poza cu care o schimbi' : e.locked ? L('🔒 Blocat', '🔒 Locked') : crop ? (COARSE ? 'Trage poza · scoasă din chenar, o muți' : 'Trage poza · scoasă din chenar, o muți · Enter = gata') : act === 'move' ? (rb => 'X ' + pct(rb.x) + '  ·  Y ' + pct(rb.y))(relBox(e)) : act === 'rotate' ? e.rot + '°' : (rb => Math.round(e.w) + ' × ' + Math.round(e.h) + ' px  ·  ' + pct(rb.w) + ' × ' + pct(rb.h))(relBox(e));
     ctx.font = '600 11px -apple-system,"Segoe UI",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const bw = ctx.measureText(t).width + 14, vw = cv.width / dpr, vh = cv.height / dpr;
     const bx = clamp(w2s(b.cx, 0)[0], bw / 2 + 4, Math.max(bw / 2 + 4, vw - bw / 2 - 4)), by = clamp(w2s(0, b.y1)[1] + 20, 14, Math.max(14, vh - 14));
@@ -1507,7 +1570,7 @@ function hitTest(x, y){
   return null;
 }
 function hitHandle(mx, my, rad){
-  const e = getSel(); if (!e || cropping()) return null;
+  const e = getSel(); if (!e || e.locked || cropping()) return null;
   const hs = handlesOf(e);
   for (let i = hs.length - 1; i >= 0; i--) if (Math.hypot(hs[i].s[0] - mx, hs[i].s[1] - my) <= rad) return hs[i];
   return null;
@@ -1575,11 +1638,11 @@ sc.addEventListener('pointerdown', ev => {
     setFrameSel(x >= 0 && x < W() && y >= 0 && y < H() ? Math.floor(x / FW) : null);
     lpCancel();
     if (ev.pointerType === 'touch' && e && e.type === 'image' && e.img) lp = {id:e.id, cx:ev.clientX, cy:ev.clientY, wx:x, wy:y, pid:ev.pointerId, t:setTimeout(lpLift, 480)};
-    if (ev.pointerType === 'touch' && (!e || e.id !== sel)){ tap = {x:ev.clientX, y:ev.clientY, id:e ? e.id : null}; return; }   // touch: tap selects, dragging pans the canvas
+    if (ev.pointerType === 'touch' && (!e || e.id !== sel || e.locked)){ tap = {x:ev.clientX, y:ev.clientY, id:e ? e.id : null}; return; }   // touch: tap selects, dragging pans the canvas (also over a locked element)
     if (e){
       const wasSel = sel === e.id;
       if (!wasSel){ sel = e.id; autoCrop(e); refreshPanel(); }
-      drag = {wasSel, mode: (ev.altKey || cropId === e.id) && e.type === 'image' && e.img ? 'crop' : 'move', sx:x, sy:y, id:e.id, orig:JSON.parse(JSON.stringify(e)), moved:false};
+      if (!e.locked) drag = {wasSel, mode: (ev.altKey || cropId === e.id) && e.type === 'image' && e.img ? 'crop' : 'move', sx:x, sy:y, id:e.id, orig:JSON.parse(JSON.stringify(e)), moved:false};
     } else if (sel){ sel = null; refreshPanel(); }
   }
   if (drag){ sc.setPointerCapture(ev.pointerId); ev.preventDefault(); }
@@ -1703,7 +1766,7 @@ sc.addEventListener('touchstart', ev => {
   if (ev.touches.length !== 1) return;
   const r = sc.getBoundingClientRect(), mx = ev.touches[0].clientX - r.left, my = ev.touches[0].clientY - r.top;
   const e = hitTest(...s2w(mx, my));
-  if (hitHandle(mx, my, 18) || (e && e.id === sel) || frameLabelAt(mx, my) != null) ev.preventDefault();   // only the selected element (or a page number) captures the finger
+  if (hitHandle(mx, my, 18) || (e && e.id === sel && !e.locked) || frameLabelAt(mx, my) != null) ev.preventDefault();   // only the selected element (or a page number) captures the finger
 }, {passive:false});
 sc.addEventListener('touchmove', ev => {
   if (drag && (drag.lifted || drag.mode === 'frame')){ ev.preventDefault(); return; }               // a lifted photo follows the finger; the canvas must not scroll
@@ -1767,7 +1830,7 @@ window.addEventListener('keydown', ev => {
   else if (mod && k === 'd'){ ev.preventDefault(); act('dup'); }
   else if (k === ']'){ act('front'); } else if (k === '['){ act('back'); }
   else if (k === 'escape'){ sel = null; refreshPanel(); render(); }
-  else if (k.startsWith('arrow')){
+  else if (k.startsWith('arrow') && !e.locked){
     ev.preventDefault(); const d = ev.shiftKey ? 10 : 1;
     if (k === 'arrowleft') e.x -= d; if (k === 'arrowright') e.x += d; if (k === 'arrowup') e.y -= d; if (k === 'arrowdown') e.y += d;
     commit(); render();
@@ -1778,7 +1841,7 @@ window.addEventListener('keydown', ev => {
 function act(a){
   const e = getSel(), i = state.els.indexOf(e);
   if (a === 'sheetclose') return closeSheet();
-  if (a.startsWith('msheet:')){ const k = a.slice(7); if (msheet === k) return closeSheet(); openSheet(k); if (k === 'all' && e && e.type === 'text'){ const ta = panel.querySelector('textarea'); if (ta){ ta.focus(); ta.select(); } } return; }
+  if (a.startsWith('msheet:')){ const k = a.split(':')[1]; if (msheet === k) return closeSheet(); openSheet(k); if (a === 'msheet:all:type'){ const ta = panel.querySelector('textarea'); if (ta){ ta.focus(); ta.select(); } } return; }
   if (a === 'mdone'){ sel = null; cropId = null; msheet = null; document.body.classList.remove('sheet'); refreshPanel(); return render(); }
   if (isPhone() && msheet && /^(des|col|txt):/.test(a)){ msheet = null; document.body.classList.remove('sheet');
     if (a[0] !== 't') setTimeout(() => { if (state.els.some(isSlot)) toast('Acum apasă pe „+” dintr-o celulă ca să pui pozele.'); }, 600); }   // a choice made in a sheet: close it and show the result
@@ -1804,6 +1867,7 @@ function act(a){
   if (a.startsWith('seqsel:')){ const j = +a.slice(7); if (state.des === 'seq') seqSel = j; else { curFrame = j; seqSel = null; } refreshPanel(); return render(); }
   if (a === 'seqadd') return seqAdd();
   if (a === 'seqgap'){ state.seqGap = state.seqGap ? 0 : 30; if (state.des === 'seq') return seqRebuild(); commit(); return refreshPanel(); }
+  if (a.startsWith('cat:')){ desCat = a.slice(4); return refreshPanel(); }
   if (a === 'moredes'){ openSec.des = !openSec.des; return refreshPanel(); }
   if (a === 'utsave') return utplAsk();
   if (a === 'arrange'){ const n = autoArrange(); if (n){ commit(); render(); } return toast(n ? 'Pozele au fost reașezate după forma celulelor.' : 'Pozele sunt deja în celulele care li se potrivesc cel mai bine.'); }
@@ -1820,6 +1884,14 @@ function act(a){
   if (a === 'lib') return showLib();
   if (a === 'new') return leave(newProject);
   if (!e) return;
+  if (a === 'lock'){ e.locked = !e.locked; cropId = null; }
+  if (a.startsWith('tfont:')){ e.font = a.slice(6); if (e.d) e.d = 2; measure(e); }
+  if (a.startsWith('tcol:')){ e.color = a.slice(5); if (e.d) e.d = 2; }
+  if (a.startsWith('lsel:')){ sel = a.slice(5); cropId = null; refreshPanel(); return render(); }
+  if (/^l(up|dn):/.test(a)){                                         // one step up or down among the layers of this frame
+    const L2 = layerList(e), k = L2.findIndex(q => q.id === a.slice(4)), up = a[1] === 'u', q = L2[k], other = L2[up ? k - 1 : k + 1]; if (!q || !other) return;
+    state.els.splice(state.els.indexOf(q), 1); state.els.splice(state.els.indexOf(other) + (up ? 1 : 0), 0, q);
+  }
   if (a === 'pick') return pickImage(e.id);
   if (a === 'pipette') return pickColor ? pickEnd() : pickStart(e, 'color');
   if (a === 'swap'){ swapFrom = e.id; cropId = null; sc.classList.add('swap'); toast('Apasă acum pe poza (sau celula) cu care vrei să o schimbi.'); refreshPanel(); return render(); }
@@ -1831,7 +1903,7 @@ function act(a){
       e.img = null; Object.assign(e, {cx:.5, cy:.5, cz:1, flip:false}); if (!e.dfx) delete e.fx; cropId = null;
     } else { state.els.splice(i, 1); sel = null; }
   }
-  if (a === 'dup'){ const c = JSON.parse(JSON.stringify(e)); c.id = uid(); c.x += 60; c.y += 60; state.els.push(c); sel = c.id; }
+  if (a === 'dup'){ const c = JSON.parse(JSON.stringify(e)); delete c.locked; c.id = uid(); c.x += 60; c.y += 60; state.els.push(c); sel = c.id; }
   if (a === 'front'){ state.els.splice(i, 1); state.els.push(e); }
   if (a === 'back'){ state.els.splice(i, 1); state.els.unshift(e); }
   if (a === 'flip') e.flip = !e.flip;
@@ -2169,6 +2241,14 @@ function tplFx(e, fx){                     // a filter the template asks for (bl
   return e;
 }
 const DSHOW = DESIGNS.map((D, i) => i).filter(i => !DESIGNS[i].hide).sort((a, b) => (b >= 22) - (a >= 22) || a - b);   // shown with the photo-story templates (added last) first; positions in DESIGNS stay fixed because projects store them
+const DCATS = {                                     // the categories offered on a phone; every listed template is in exactly one (a test checks it)
+  'Nuntă':['Poveste de nuntă', 'Revistă de nuntă', 'Nuntă în roșu', 'Album de nuntă'],
+  'Album':['Album foto', 'Album alb', 'Jurnal', 'Mood board', 'Galerie', 'Rolă de film', 'Patru pe cadru'],
+  'Revistă':['Revistă', 'Minimal', 'Blocuri de culoare', 'Peste margine', 'Arcade pe crem'],
+  'Text':['Citat', 'Text uriaș', 'Numerotat', 'Înainte / După', 'Panoramă cu titlu'],
+  'Forme':['Arcade', 'Cercuri', 'Jumătăți', 'Șah', 'Fir roșu', 'Apus'],
+};
+let desCat = '';                                    // '' = all of them
 /* ---------- a different layout on every frame ----------
    state.seq lists the layout of each frame in turn (a panorama takes 2 or 3 frames). It is turned into a design ('seq')
    so it works like any template: photos fill its cells in order, empty cells keep their +, frames can be added. */
@@ -2428,12 +2508,15 @@ const chk = (label, k, v) => `<div class="row"><label>${label}</label><input typ
    does not change: all of this is switched on by body.phone. */
 const PHONE = matchMedia('(max-width:760px)');
 const MSHEETS = {
-  tpl:{t:'Șabloane și cadre', s:['Format', 'Cadre', 'Șabloane moderne', 'Șabloanele mele']},
+  tpl:{t:'Șabloane și cadre', s:['Șabloane moderne', 'Șabloanele mele']},
   text:{t:'Adaugă un text', s:['Text']},
   bg:{t:'Fundal', s:['Fundal']},
   proj:{t:'Proiect', s:['Proiect', 'Limbă / Language', 'Părerea ta', 'Aplicație']},
   filter:{t:'Filtre', s:['Filtru'], el:true},
   frame:{t:'Formă și margini', s:['Formă și ramă', 'Aspect', 'Formă'], el:true},
+  font:{t:'Font', s:['Font'], el:true},
+  color:{t:'Culoare', s:['Culoare'], el:true},
+  layers:{t:'Straturi', s:['Straturi'], el:true},
   all:{t:'Toate setările', s:null, el:true},
 };
 let msheet = null;                                  // the sheet open on a phone (a key of MSHEETS), or null
@@ -2470,34 +2553,56 @@ function phoneFilter(){                             // the sheet shows only its 
   head.innerHTML = `<b>${S ? S.t : 'Setări'}</b><button class="btn primary" data-act="sheetclose">Gata</button>`;
   panel.prepend(head);
 }
+/* The layers of the frame the selected element starts on: the one on top first; tap to select, arrows to reorder. */
+function layerList(e){
+  const f = relBox(e).f, on = q => { const b = aabb(q); return b.x1 > f * FW + 1 && b.x0 < (f + 1) * FW - 1; };
+  return state.els.filter(q => q === e || on(q)).reverse();
+}
+function layerThumb(q){
+  if (q.type !== 'image') return `<i>${q.type === 'text' ? 'Aa' : '◆'}</i>`;
+  const im = q.img && images.get(q.img); if (!im) return '<i>＋</i>';
+  if (!im.th){ const c = document.createElement('canvas'); c.width = c.height = 72; const k = Math.max(72 / im.w, 72 / im.h); c.getContext('2d').drawImage(im.prev || im.full, (72 - im.w * k) / 2, (72 - im.h * k) / 2, im.w * k, im.h * k); im.th = c.toDataURL('image/jpeg', .7); }
+  return `<img src="${im.th}" alt="">`;
+}
+function layersHtml(e){
+  const list = layerList(e);
+  return `<div class="layers">${list.map((q, i) => `<div class="${q === e ? 'on' : ''}"><button class="pick" data-act="lsel:${q.id}">${layerThumb(q)}${q.type === 'text' ? `<span data-u>${esc(q.text.split('\n')[0].slice(0, 30))}</span>` : `<span>${q.type === 'shape' ? 'Formă' : q.img ? 'Poză' : 'Celulă goală'}</span>`}${q.locked ? '<b>🔒</b>' : ''}</button><button class="btn icon" data-act="lup:${q.id}" aria-label="Mai sus" ${i ? '' : 'disabled'}>↑</button><button class="btn icon" data-act="ldn:${q.id}" aria-label="Mai jos" ${i < list.length - 1 ? '' : 'disabled'}>↓</button></div>`).join('')}</div>`;
+}
 function phoneActions(){                            // what can be done with the selected element, as big buttons
   const bar = $('mact'); if (!isPhone()) return;
   const e = getSel(); if (!e){ bar.innerHTML = ''; return; }
   const B = (act, ic, t, cls = '') => `<button data-act="${act}" class="${cls}"><span class="ic">${ic}</span>${t}</button>`;
   let h = B('mdone', '✓', 'Gata', 'ok');
+  if (e.locked){ bar.innerHTML = h + B('lock', '🔓', 'Deblochează', 'on') + B('msheet:all', '⋯', 'Mai mult', msheet === 'all' ? 'on' : ''); return; }
   if (e.type === 'image' && e.img) h += B('pick', '⇄', 'Schimbă') + B(cropping() ? 'cropdone' : 'crop', '⛶', 'Încadrare', cropping() ? 'on' : '') + B('msheet:filter', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9.5" r="5"/><circle cx="15" cy="9.5" r="5"/><circle cx="12" cy="14.5" r="5"/></svg>', 'Filtre', msheet === 'filter' ? 'on' : '') + B('msheet:frame', '▢', 'Margini', msheet === 'frame' ? 'on' : '') + B('del', '🗑', 'Scoate', 'danger');
   else if (e.type === 'image') h += B('pick', '＋', 'Pune poză') + B('del', '🗑', 'Șterge', 'danger');
-  else h += B('msheet:all', '✎', e.type === 'text' ? 'Scrie' : 'Editează') + B('dup', '⧉', 'Duplică') + B('del', '🗑', 'Șterge', 'danger');
-  h += B('msheet:all', '⋯', 'Mai mult', msheet === 'all' ? 'on' : '');
+  else h += B(e.type === 'text' ? 'msheet:all:type' : 'msheet:all', '✎', e.type === 'text' ? 'Scrie' : 'Editează') + (e.type === 'text' ? B('msheet:font', 'Aa', 'Font', msheet === 'font' ? 'on' : '') + B('msheet:color', `<i class="dot" style="background:${e.color}"></i>`, 'Culoare', msheet === 'color' ? 'on' : '') : '') + B('dup', '⧉', 'Duplică') + B('del', '🗑', 'Șterge', 'danger');
+  h += B('lock', '🔒', 'Blochează') + B('msheet:all', '⋯', 'Mai mult', msheet === 'all' ? 'on' : '');
   bar.innerHTML = h;
 }
 PHONE.addEventListener ? PHONE.addEventListener('change', () => { refreshPanel(); render(); }) : PHONE.addListener(() => { refreshPanel(); render(); });
 function refreshPanel(){
   if (PHONE.matches && msheet && !!MSHEETS[msheet].el !== !!getSel()){ msheet = null; document.body.classList.remove('sheet'); }   // a sheet belongs either to the canvas or to the selection
   const e = getSel(); let h = '';
-  const allDes = openSec.des;                                       // the rest of the designed templates, behind "Mai multe șabloane"
+  if ((msheet === 'font' || msheet === 'color') && e && e.type !== 'text'){ msheet = null; document.body.classList.remove('sheet'); }
+  const allDes = openSec.des, ph = PHONE.matches;                                       // the rest of the designed templates, behind "Mai multe șabloane"
   if (!e){
     const b = state.bg;
-    h += `<h3>Format</h3><div class="seg">${Object.keys(FORMATS).map(f => `<button class="btn ${f === state.format ? 'on' : ''}" data-act="fmt:${f}">${f}</button>`).join('')}</div>
+    const pageBtns = `${state.frames > 1 ? `<div class="row"><button class="btn danger" style="flex:1" data-act="delpage">🗑 Șterge pagina ${pageNow() + 1}</button></div>` : ''}
+    ${tplActive() && photoCount() > 1 ? '<div class="row"><button class="btn" style="flex:1" data-act="arrange">✦ Aranjează automat pozele</button></div><div class="tip" style="margin:0 0 4px">Păstrează ordinea de la un cadru la altul și pune fiecare poză în celula care i se potrivește ca formă, ca să se taie cât mai puțin din ea.</div>' : ''}`;
+    const list = ph && desCat ? DSHOW.filter(i => DCATS[desCat].includes(DESIGNS[i].n)) : allDes ? DSHOW : DSHOW.slice(0, 6);
+    h += `${ph ? '' : `<h3>Format</h3><div class="seg">${Object.keys(FORMATS).map(f => `<button class="btn ${f === state.format ? 'on' : ''}" data-act="fmt:${f}">${f}</button>`).join('')}</div>
     <h3>Cadre (slide-uri)</h3><div class="row"><button class="btn icon" data-act="f-" aria-label="Mai puține cadre">−</button><div style="flex:1;text-align:center;font-size:16px;font-weight:600">${state.frames}</div><button class="btn icon" data-act="f+" aria-label="Mai multe cadre">＋</button></div>
     <div class="seg">${[3, 5, 10, 20].map(n => `<button class="btn ${state.frames === n ? 'on' : ''}" data-act="fn:${n}">${n}</button>`).join('')}</div>
-    ${state.frames > 1 ? `<div class="row"><button class="btn danger" style="flex:1" data-act="delpage">🗑 Șterge pagina ${pageNow() + 1}</button></div>` : ''}
-    ${tplActive() && photoCount() > 1 ? '<div class="row"><button class="btn" style="flex:1" data-act="arrange">✦ Aranjează automat pozele</button></div><div class="tip" style="margin:0 0 4px">Păstrează ordinea de la un cadru la altul și pune fiecare poză în celula care i se potrivește ca formă, ca să se taie cât mai puțin din ea.</div>' : ''}
+    ${pageBtns}`}
     <h3>Șabloane moderne (${DSHOW.length})</h3>
-    <div class="cgrid">${(allDes ? DSHOW : DSHOW.slice(0, 6)).map(i => `<button class="btn ${state.des === i ? 'on' : ''}" data-act="des:${i}">${dthumb(DESIGNS[i])}${DESIGNS[i].n}</button>`).join('')}</div>
-    <div class="row"><button class="btn" style="flex:1" data-act="moredes">${allDes ? '▴ Mai puține șabloane' : '▾ Mai multe șabloane (' + (DSHOW.length - 6) + ')'}</button></div>
+    ${ph ? `<div class="row"><select data-sel aria-label="Format">${Object.keys(FORMATS).map(f => `<option value="fmt:${f}" ${f === state.format ? 'selected' : ''}>Format ${f}</option>`).join('')}</select><select data-sel aria-label="Numărul de cadre">${[...Array(MAXF)].map((_, i) => `<option value="fn:${i + 1}" ${state.frames === i + 1 ? 'selected' : ''}>${i ? L((i + 1) + ' cadre', pe(i + 1, 'slide', 'slides')) : L('1 cadru', '1 slide')}</option>`).join('')}</select></div>
+    <div class="seg chips">${['', ...Object.keys(DCATS)].map(c => `<button class="btn ${desCat === c ? 'on' : ''}" data-act="cat:${c}">${c || 'Toate'}</button>`).join('')}</div>` : ''}
+    <div class="cgrid dgrid">${list.map(i => `<button class="btn ${state.des === i ? 'on' : ''}" data-act="des:${i}">${dthumb(DESIGNS[i])}${DESIGNS[i].n}</button>`).join('')}</div>
+    ${ph && desCat ? '' : `<div class="row"><button class="btn" style="flex:1" data-act="moredes">${allDes ? '▴ Mai puține șabloane' : '▾ Mai multe șabloane (' + (DSHOW.length - 6) + ')'}</button></div>`}
     <div class="row"><button class="btn ${state.des == null && state.tpl == null ? 'on' : ''}" style="flex:1" data-act="des:none">Fără șablon (pânză goală)</button></div>
     <div class="tip" style="margin:0 0 4px">Compoziții gata făcute, cu fundal, rame și text de exemplu. Pune pozele tale în celule și schimbă textele.</div>
+    ${ph ? pageBtns : ''}
     <details data-sec="seq" ${openSec.seq || state.des === 'seq' ? 'open' : ''}><summary>Alt aspect pe fiecare cadru</summary>
     ${(() => {
       const on = state.des === 'seq' && state.seq, sj = seqEntry(), st = on ? seqStarts() : null;
@@ -2544,8 +2649,9 @@ function refreshPanel(){
     ${(NATIVE || DESKTOP) && !NO_SELF_UPDATE ? '<h3>Aplicație</h3><div class="row"><button class="btn" style="flex:1" data-act="update">⟳ Caută actualizări</button></div>' : ''}
     <div class="tip">${COARSE ? 'Atinge un element ca să-l selectezi, apoi trage-l; se lipește de marginile cadrelor și de celelalte elemente. Trage pe restul pânzei ca să derulezi, cu două degete faci zoom. Lucrul se salvează automat.' : `Glisează elementele; se lipesc de marginile cadrelor și de celelalte elemente (ține <kbd>${KEY.mod}</kbd> ca să nu se lipească). <kbd>${KEY.alt}</kbd>+glisare mută imaginea în interiorul decupajului. <kbd>${KEY.shift}</kbd> la colț = redimensionare liberă. <kbd>${KEY.mod}</kbd>+scroll = zoom. Lucrul se salvează automat.`}<br>Versiunea ${APP_VERSION}</div>`;
   } else {
-    const common = `${emptyFrameSel() != null ? `<div class="row"><button class="btn danger" style="flex:1" data-act="delframe">Șterge cadrul ${curFrame + 1} (e gol)</button></div>` : ''}<div class="grid2"><button class="btn" data-act="front">În față</button><button class="btn" data-act="back">În spate</button><button class="btn" data-act="dup">Duplică</button><button class="btn danger" data-act="del">${e.type === 'image' && e.img && tplActive() ? 'Scoate poza' : e.type === 'image' && tplActive() ? 'Șterge celula' : 'Șterge'}</button></div>`;
-    if (e.type === 'image'){
+    const common = `${emptyFrameSel() != null ? `<div class="row"><button class="btn danger" style="flex:1" data-act="delframe">Șterge cadrul ${curFrame + 1} (e gol)</button></div>` : ''}<div class="grid2"><button class="btn" data-act="front">În față</button><button class="btn" data-act="back">În spate</button><button class="btn" data-act="dup">Duplică</button><button class="btn ${e.locked ? 'on' : ''}" data-act="lock">${e.locked ? '🔓 Deblochează' : '🔒 Blochează'}</button><button class="btn danger" data-act="del">${e.type === 'image' && e.img && tplActive() ? 'Scoate poza' : e.type === 'image' && tplActive() ? 'Șterge celula' : 'Șterge'}</button></div>${ph ? '' : `<h3>Straturi</h3>${layersHtml(e)}`}`;
+    if (ph && msheet === 'layers') h += `<h3>Straturi</h3>${layersHtml(e)}`;
+    else if (e.type === 'image'){
       const fx = Object.assign({}, FX0, e.fx);
       const im = e.img && images.get(e.img), up = im ? Math.max(e.w / im.w, e.h / im.h) * e.cz : 0;
       const rb = relBox(e);
@@ -2557,7 +2663,7 @@ function refreshPanel(){
       ${rng('Luminozitate', 'br', -100, 100, 1, fx.br, 'fx')}${rng('Contrast', 'ct', -100, 100, 1, fx.ct, 'fx')}${rng('Saturație', 'sat', -100, 100, 1, fx.sat, 'fx')}${rng('Căldură', 'warm', -100, 100, 1, fx.warm, 'fx')}${rng('Estompare', 'fade', 0, 100, 1, fx.fade, 'fx')}${rng('Neclaritate', 'blur', 0, 100, 1, fx.blur, 'fx')}
       <h3>Formă și ramă</h3>
       <div class="row"><label>Formă</label><select data-o="el" data-k="mask">${MASKS.map(([k, n]) => `<option value="${k}" ${k === (e.mask || 'rect') ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-      <div class="row"><label>Ramă</label><select data-o="el" data-k="frame">${[['none','Fără'],['polaroid','Polaroid'],['film','Film']].map(([k, n]) => `<option value="${k}" ${k === (e.frame || 'none') ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="row"><label>Ramă</label><select data-o="el" data-k="frame">${FRAMES.map(([k, n]) => `<option value="${k}" ${k === (e.frame || 'none') ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
       <h3>Aspect</h3>${rng('Opacitate', 'opacity', 0.05, 1, 0.01, e.opacity)}${rng('Colțuri', 'radius', 0, 400, 1, e.radius)}${rng('Chenar', 'border', 0, 80, 1, e.border)}
       <div class="row"><label>Culoare chenar</label><input type="color" data-o="el" data-k="borderColor" value="${e.borderColor}"></div>
       ${chk('Umbră', 'shadow', e.shadow)}${rng('Rotire', 'rot', -180, 180, 1, e.rot)}<h3>Strat</h3>${common}`;
@@ -2568,6 +2674,11 @@ function refreshPanel(){
       ${chk('Doar contur', 'nofill', e.nofill)}${rng('Contur', 'sw', 0, 60, 1, e.sw)}
       <div class="row"><label>Culoare contur</label><input type="color" data-o="el" data-k="stroke" value="${e.stroke}"></div>
       ${e.kind === 'rect' || e.kind === 'line' ? rng('Colțuri', 'radius', 0, 400, 1, e.radius) : ''}${rng('Opacitate', 'opacity', 0.05, 1, 0.01, e.opacity)}${chk('Umbră', 'shadow', e.shadow)}${rng('Rotire', 'rot', -180, 180, 1, e.rot)}<h3>Strat</h3>${common}`;
+    } else if (ph && msheet === 'font'){
+      h += `<h3>Font</h3><div class="flist">${(FONTS.includes(e.font) ? FONTS : [e.font, ...FONTS]).map(f => `<button class="btn ${f === e.font ? 'on' : ''}" data-act="tfont:${esc(f)}" style="font-family:'${esc(f)}'">${esc(f)}</button>`).join('')}</div>`;
+    } else if (ph && msheet === 'color'){
+      h += `<h3>Culoare</h3><div class="swatches">${SWATCHES.map(c => `<button class="${c === e.color.toLowerCase() ? 'on' : ''}" data-act="tcol:${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>
+      <div class="row"><label>Altă culoare</label><input type="color" data-o="el" data-k="color" value="${e.color}"><button class="btn" data-act="pipette">Pipetă</button></div>`;
     } else {
       h += `<h3>Text</h3><textarea data-o="el" data-k="text">${esc(e.text)}</textarea>
       <div class="row"><label>Font</label><select data-o="el" data-k="font">${(FONTS.includes(e.font) ? FONTS : [e.font, ...FONTS]).map(f => `<option ${f === e.font ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select></div>
@@ -2581,6 +2692,7 @@ function refreshPanel(){
       ${rng('Opacitate', 'opacity', 0.05, 1, 0.01, e.opacity)}${rng('Rotire', 'rot', -180, 180, 1, e.rot)}<h3>Strat</h3>${common}`;
     }
   }
+  if (ph && e && msheet === 'all') h = `<div class="row"><button class="btn" style="flex:1" data-act="msheet:layers">☰ Straturi</button></div>` + h;
   panel.innerHTML = h; foldPanel(); phoneSync(); phoneFilter(); phoneActions(); syncButtons();
 }
 panel.addEventListener('input', ev => {
@@ -2594,6 +2706,7 @@ panel.addEventListener('input', ev => {
   render();
 });
 panel.addEventListener('change', ev => {
+  if (ev.target.dataset.sel != null){ const v = ev.target.value; act(v); return refreshPanel(); }   // format and slide count on a phone; a refused choice goes back
   if (!ev.target.dataset.k) return;
   if (fxLow){ fxLow = false; render(); }
   commit(); if (['type', 'kind', 'mode'].includes(ev.target.dataset.k) || ev.target.dataset.o === 'fx') refreshPanel();
