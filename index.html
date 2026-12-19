@@ -304,7 +304,7 @@ const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());   // inside the iPhone/Android app
 const ANDROID = NATIVE && !!(Capacitor.getPlatform && Capacitor.getPlatform() === 'android');
 const COARSE = matchMedia('(pointer:coarse)').matches;
-const APP_VERSION = 72;                                        // bumped by publish.sh
+const APP_VERSION = 73;                                        // bumped by publish.sh
 const UPDATE_URL = 'https://winkliii.github.io/carusel-app/';     // where the phone apps look for a newer version
 const NO_SELF_UPDATE = !!window.CARUSEL_NO_SELF_UPDATE;        // set by mobile/loader.html on iPhone: Apple does not allow apps that download their own code
 const DESKTOP = !!window.caruselDesktop;                         // inside the Mac/Windows app (desktop/preload.js)
@@ -873,7 +873,17 @@ function syncButtons(){ $('bUndo').disabled = hi <= 0; $('bRedo').disabled = hi 
 
 let dbp = null;
 function db(){
-  return dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open('carusel-studio', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  return dbp || (dbp = new Promise((res, rej) => {
+    let done = false, tries = 0;
+    const open = () => {                             // on iPhone the first open sometimes never answers, and the start-up waits for it: ask again
+      const r = indexedDB.open('carusel-studio', 1);
+      const t = setTimeout(() => { if (done) return; if (++tries < 12) return open(); done = true; rej(new Error('database timeout')); }, 700);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => { clearTimeout(t); if (done) return r.result.close(); done = true; res(r.result); };
+      r.onerror = () => { clearTimeout(t); if (done) return; done = true; rej(r.error); };
+    };
+    open();
+  }));
 }
 function scheduleSave(){ clearTimeout(scheduleSave.t); scheduleSave.t = setTimeout(saveLocal, 700); }
 async function saveLocal(){
@@ -1501,7 +1511,7 @@ function paint(){
   const ea = emptyAdd();
   if (ea){
     ctx.font = '600 15px -apple-system,"Segoe UI",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    for (let f = 0; f < state.frames; f++){ const cx = ea[0] + (f + .5) * ea[2]; ctx.fillStyle = '#2b2f36'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(cx - 78, ea[1] - 22, 156, 44, 22); else ctx.rect(cx - 78, ea[1] - 22, 156, 44); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.fillText('＋  Adaugă poze', cx, ea[1] + 1); }
+    for (let f = 0; f < state.frames; f++){ const cx = ea[0] + (f + .5) * ea[2]; ctx.fillStyle = '#2b2f36'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(cx - 78, ea[1] - 22, 156, 44, 22); else ctx.rect(cx - 78, ea[1] - 22, 156, 44); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.fillText(tr('＋  Adaugă poze'), cx, ea[1] + 1); }
   }
   const pb = plusBtn();
   if (pb){
@@ -1552,10 +1562,10 @@ function paint(){
     const b = aabb(e), act = drag && drag.moved ? drag.mode : '';
     const t = swapFrom === e.id ? 'Apasă pe poza cu care o schimbi' : e.locked ? L('🔒 Blocat', '🔒 Locked') : crop ? (COARSE ? 'Trage poza · scoasă din chenar, o muți' : 'Trage poza · scoasă din chenar, o muți · Enter = gata') : act === 'move' ? (rb => 'X ' + pct(rb.x) + '  ·  Y ' + pct(rb.y))(relBox(e)) : act === 'rotate' ? e.rot + '°' : (rb => Math.round(e.w) + ' × ' + Math.round(e.h) + ' px  ·  ' + pct(rb.w) + ' × ' + pct(rb.h))(relBox(e));
     ctx.font = '600 11px -apple-system,"Segoe UI",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const bw = ctx.measureText(t).width + 14, vw = cv.width / dpr, vh = cv.height / dpr;
+    const bw = ctx.measureText(tr(t)).width + 14, vw = cv.width / dpr, vh = cv.height / dpr;
     const bx = clamp(w2s(b.cx, 0)[0], bw / 2 + 4, Math.max(bw / 2 + 4, vw - bw / 2 - 4)), by = clamp(w2s(0, b.y1)[1] + 20, 14, Math.max(14, vh - 14));
     ctx.fillStyle = crop ? CROPC : '#ff8552'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx - bw / 2, by - 10, bw, 20, 5); else ctx.rect(bx - bw / 2, by - 10, bw, 20); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.fillText(t, bx, by + .5);
+    ctx.fillStyle = '#fff'; ctx.fillText(tr(t), bx, by + .5);
   }
 }
 
@@ -3354,8 +3364,14 @@ async function checkUpdate(manual){
 }
 $('tplSave').onclick = utplSave;
 $('tplName').addEventListener('keydown', ev => { if (ev.key === 'Enter'){ ev.preventDefault(); utplSave(); } });
-(async () => { if (await loadLocal()) guide = false; try{ localStorage.setItem('cs_guide', '1'); }catch(e){ console.warn('guide', e); }     // saved work = not a first visit
-  await utplLoad(); commit(); refreshPanel(); fit(); checkUpdate(); })();
+(async () => {
+  // Reading the saved work can take a while on a phone: show the right layout at once, but take no taps until it is in (a change made before would be saved over it).
+  document.body.classList.toggle('phone', PHONE.matches); document.body.inert = true; $('hint').style.visibility = 'hidden';
+  try{
+    if (await loadLocal()) guide = false; try{ localStorage.setItem('cs_guide', '1'); }catch(e){ console.warn('guide', e); }     // saved work = not a first visit
+    await utplLoad(); commit(); refreshPanel(); fit();
+  } finally{ document.body.inert = false; $('hint').style.visibility = ''; }
+  checkUpdate(); })();
 
 // Accessibility: give every control a name for screen readers (labels in the side panel are not linked to their input by markup)
 function nameControls(root){
